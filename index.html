@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Continental لاؤنج — Menu App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <!-- ===================================================================== -->
+  <!-- STYLESHEET (CSS) — INCLUDES OFFLINE FALLBACK RULES (NO CDN REQUIRED) -->
+  <!-- ===================================================================== -->
+  <style id="app-css">
+    :root {
+      --bg-top: #FCE8CC;
+      --bg-bot: #E7B77B;
+      --primary: #5A0808;
+      --primary-dark: #3B0404;
+      --accent: #F20000;
+      --text: #2A0808;
+    }
+
+    body.allah-malak {
+      --bg-top: #F7F7F2;
+      --bg-bot: #E3DCC5;
+      --primary: #0B361C;
+      --primary-dark: #062111;
+      --accent: #C4A647;
+      --text: #0B361C;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+      min-height: 100vh;
+      line-height: 1.45;
+    }
+
+    .font-montserrat { font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif; }
+    .font-cinzel { font-family: 'Cinzel', Georgia, 'Times New Roman', serif; }
+    .font-cormorant { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
+    .font-urdu { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Tahoma', serif; }
+
+    /* Offline fallback layout & utility rules */
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .items-baseline { align-items: baseline; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .text-center { text-align: center; }
+    .text-left { text-align: left; }
+    .min-w-0 { min-width: 0; }
+    .w-full { width: 100%; }
+    .w-8 { width: 2rem; }
+    .h-8 { height: 2rem; }
+    .w-48 { width: 12rem; }
+    .h-48 { height: 12rem; }
+    .h-\[78vh\] { height: 78vh; }
+    .max-w-6xl { max-width: 72rem; }
+    .max-w-4xl { max-width: 56rem; }
+    .max-w-xl { max-width: 36rem; }
+    .max-w-md { max-width: 28rem; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .my-auto { margin-top: auto; margin-bottom: auto; }
+    .block { display: block; }
+    .shrink-0 { flex-shrink: 0; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .break-all { word-break: break-all; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .cursor-pointer { cursor: pointer; }
+    .pointer-events-none { pointer-events: none; }
+    .sticky { position: sticky; }
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-0 { top: 0; }
+    .bottom-5 { bottom: 1.25rem; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .z-30 { z-index: 30; }
+    .z-50 { z-index: 50; }
+    .aspect-video { aspect-ratio: 16 / 9; }
+    .max-h-\[92vh\] { max-height: 92vh; }
+    .min-h-\[560px\] { min-height: 560px; }
+
+    .gap-1 { gap: 0.25rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-5 { gap: 1.25rem; }
+    .gap-6 { gap: 1.5rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+
+    .p-0\.5 { padding: 0.125rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .p-8 { padding: 2rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    .pb-1 { padding-bottom: 0.25rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-3xl { border-radius: 1.5rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    .border { border: 1px solid rgba(0, 0, 0, 0.14); }
+    .border-t { border-top: 1px solid rgba(0, 0, 0, 0.12); }
+    .border-b { border-bottom: 1px solid rgba(0, 0, 0, 0.12); }
+    .border-dashed { border-style: dashed; }
+    .border-black\/10 { border-color: rgba(0, 0, 0, 0.1); }
+    .border-black\/15 { border-color: rgba(0, 0, 0, 0.15); }
+    .border-white\/20 { border-color: rgba(255, 255, 255, 0.2); }
+
+    .bg-white { background-color: #ffffff; }
+    .bg-white\/60 { background-color: rgba(255, 255, 255, 0.6); }
+    .bg-white\/85 { background-color: rgba(255, 255, 255, 0.85); }
+    .bg-white\/15 { background-color: rgba(255, 255, 255, 0.15); }
+    .bg-stone-50 { background-color: #fafaf9; }
+    .bg-black { background-color: #000000; }
+    .bg-black\/10 { background-color: rgba(0, 0, 0, 0.1); }
+    .bg-black\/25 { background-color: rgba(0, 0, 0, 0.25); }
+    .bg-black\/65 { background-color: rgba(0, 0, 0, 0.65); }
+    .bg-emerald-600 { background-color: #059669; }
+    .bg-emerald-800 { background-color: #065f46; }
+    .bg-amber-400 { background-color: #fbbf24; }
+    .bg-\[\#1E0707\] { background-color: #1e0707; }
+
+    .text-white { color: #ffffff; }
+    .text-white\/80 { color: rgba(255, 255, 255, 0.8); }
+    .text-white\/85 { color: rgba(255, 255, 255, 0.85); }
+    .text-amber-300 { color: #fcd34d; }
+    .text-\[\#2A0808\] { color: #2a0808; }
+    .text-\[\#062111\] { color: #062111; }
+    .opacity-70 { opacity: 0.7; }
+    .opacity-75 { opacity: 0.75; }
+    .opacity-80 { opacity: 0.8; }
+    .opacity-85 { opacity: 0.85; }
+    .opacity-0 { opacity: 0; }
+    .transition-opacity { transition: opacity 0.2s ease; }
+    .duration-200 { transition-duration: 200ms; }
+    .shadow-xs { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+    .shadow-md { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
+    .shadow-lg { box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14); }
+    .shadow-2xl { box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28); }
+    .uppercase { text-transform: uppercase; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .italic { font-style: italic; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .leading-snug { line-height: 1.375; }
+
+    .text-\[10px\] { font-size: 10px; }
+    .text-\[11px\] { font-size: 11px; }
+    .text-xs { font-size: 12px; }
+    .text-sm { font-size: 14px; }
+    .text-base { font-size: 16px; }
+    .text-lg { font-size: 18px; }
+    .text-xl { font-size: 20px; }
+    .text-2xl { font-size: 24px; }
+    .text-3xl { font-size: 30px; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .font-black { font-weight: 900; }
+
+    button, label, input {
+      font-family: inherit;
+    }
+
+    button {
+      border: 0;
+    }
+
+    input[type="url"], input[type="text"] {
+      outline: none;
+    }
+
+    .bg-black\/10:hover { background-color: rgba(0, 0, 0, 0.18); }
+    .bg-black\/20:hover { background-color: rgba(0, 0, 0, 0.24); }
+    .bg-emerald-600:hover { background-color: #047857; }
+    .bg-emerald-800:hover { background-color: #064e3b; }
+    .hover\:text-white:hover { color: #ffffff; }
+    .hover\:bg-amber-50:hover { background-color: #fffbeb; }
+
+    @media (min-width: 640px) {
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:text-base { font-size: 16px; }
+      .sm\:text-4xl { font-size: 36px; }
+    }
+
+    /* Brand & PDF card surfaces */
+    .brand-bar {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: #ffffff;
+    }
+
+    .brand-btn {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .brand-btn:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .pdf-page {
+      width: 100%;
+      max-width: 660px;
+      background: linear-gradient(150deg, #FFFDF9 0%, #FCEAD1 65%, #F3C894 100%);
+      border-radius: 16px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+
+    body.allah-malak .pdf-page {
+      background: linear-gradient(160deg, #FCFBF8 0%, #F7F7F2 70%, #EAE4D0 100%);
+    }
+
+    .menu-box {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+    }
+
+    .pdf-sheet-frame {
+      width: 100%;
+      max-width: 720px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      padding: 12px;
+    }
+
+    .pdf-sheet-label {
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0.75;
+      text-align: center;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .pdf-page { box-shadow: none !important; border: none !important; max-width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- FRONT-END MARKUP (HTML)                                               -->
+  <!-- ===================================================================== -->
+  <div id="app-root">
+    <!-- Top Bar -->
+    <header class="no-print brand-bar sticky top-0 z-30 shadow-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="hdr-name" class="font-montserrat font-extrabold text-sm sm:text-base truncate">The Continental</span>
+          <span id="hdr-urdu" class="font-urdu text-sm font-bold text-amber-300">لاؤنج</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/15 font-semibold">Menu App</span>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-xl bg-black/25 p-0.5 border border-white/20">
+            <button type="button" id="btn-amfr" onclick="selectBrand('allahMalak')" class="px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer">
+              AMFR
+            </button>
+            <button type="button" id="btn-continental" onclick="selectBrand('continental')" class="px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer">
+              Continental
+            </button>
+          </div>
+          <button type="button" id="btn-qr-scan" onclick="openQrModal()" class="px-3 py-1.5 rounded-xl bg-white text-[#2A0808] hover:bg-amber-50 text-xs font-extrabold cursor-pointer">
+            QR Code &amp; Scan
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main PDF Menu Container -->
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
+
+      <!-- PDF Page Controls -->
+      <div class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
+            ‹ Prev
+          </button>
+          <span id="page-text" class="px-2 text-xs font-extrabold tabular-nums">Page 1 / 8</span>
+          <button type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
+            Next ›
+          </button>
+          <button type="button" id="btn-view-all" onclick="toggleShowAll()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
+            Show All 8 Pages
+          </button>
+        </div>
+
+        <div id="pdf-upload-buttons" class="flex items-center gap-2 flex-wrap">
+          <label id="label-upload-amfr" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
+            Upload AMFR PDF
+            <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('allahMalak', event)" />
+          </label>
+          <label id="label-upload-continental" class="px-3 py-1.5 rounded-xl brand-btn text-xs font-bold cursor-pointer">
+            Upload Continental PDF
+            <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('continental', event)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- PDF Pages Stage -->
+      <div id="pdf-stage" class="flex flex-col items-center justify-center gap-6 w-full">
+        <div id="builtin-pages" class="w-full flex flex-col items-center gap-6"></div>
+        <div id="uploaded-pages" class="hidden w-full flex flex-col items-center justify-center gap-5"></div>
+      </div>
+    </main>
+
+    <!-- QR Code & Scan Modal -->
+    <div id="qr-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+      <div class="bg-white text-[#2A0808] rounded-3xl max-w-xl w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-black/10 pb-2.5">
+          <div>
+            <h2 class="font-montserrat font-extrabold text-base">QR Code &amp; Scan</h2>
+            <p class="text-[11px] opacity-75">Scan to open Menu PDF or test scan right here</p>
+          </div>
+          <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 font-bold cursor-pointer">✕</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <!-- QR Generator -->
+          <div class="rounded-2xl border border-black/15 p-3.5 bg-stone-50 flex flex-col items-center text-center space-y-2.5">
+            <div id="qr-label" class="font-montserrat font-extrabold text-xs">The Continental لاؤنج</div>
+            <canvas id="qr-canvas" width="240" height="240" class="rounded-xl border border-black/10 bg-white w-48 h-48"></canvas>
+
+            <div class="w-full text-left space-y-1">
+              <label class="block text-[10px] font-bold uppercase opacity-70">Public Menu / PDF URL (optional)</label>
+              <input
+                id="qr-url-input"
+                type="url"
+                oninput="onQrUrlInput(this.value)"
+                placeholder="https://example.com/menu.pdf"
+                class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white border border-black/15"
+              />
+              <p class="text-[10px] opacity-75 leading-snug">
+                A QR code only holds text or a link (not a whole PDF file). Paste a public <code class="font-mono">https://</code> PDF/website link above so scanning opens a link instead of just plain text.
+              </p>
+            </div>
+
+            <div class="w-full text-left space-y-1">
+              <label class="block text-[10px] font-bold uppercase opacity-70">QR Content</label>
+              <input id="qr-payload-box" type="text" readonly class="w-full px-2.5 py-1.5 rounded-xl text-[11px] bg-white border border-black/10 font-mono" />
+              <p id="qr-type-note" class="text-[10px] opacity-75 leading-snug">
+                Note: If a phone camera shows 4 text options (Open Note / Search Web / Copy / Share), the QR holds plain menu text rather than a public https:// link.
+              </p>
+            </div>
+
+            <div class="w-full flex gap-2">
+              <button type="button" onclick="downloadQrPng()" class="flex-1 py-2 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
+                Save PNG
+              </button>
+              <button type="button" onclick="simulateScanOpenPdf()" class="flex-1 py-2 rounded-xl brand-btn text-xs font-extrabold cursor-pointer">
+                Test Scan → PDF
+              </button>
+            </div>
+          </div>
+
+          <!-- QR Scanner -->
+          <div class="rounded-2xl border border-black/15 p-3.5 bg-stone-50 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase">Scanner</span>
+              <span id="cam-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/10">Ready</span>
+            </div>
+
+            <div class="rounded-xl bg-black text-white aspect-video flex items-center justify-center overflow-hidden">
+              <video id="cam-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+              <p id="cam-msg" class="text-[11px] text-white/80 p-3 text-center">
+                Start camera, pick a QR image, or click "Test Scan → PDF".
+              </p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="startCam()" class="px-3 py-1.5 rounded-xl brand-btn text-xs font-bold cursor-pointer">
+                Start Camera
+              </button>
+              <button type="button" onclick="stopCam()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
+                Stop
+              </button>
+              <label class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
+                Scan Image
+                <input type="file" accept="image/*" class="hidden" onchange="scanImageFile(event)" />
+              </label>
+            </div>
+
+            <button type="button" onclick="simulateScanOpenPdf()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+              Simulate Scan &amp; Show Menu PDF
+            </button>
+
+            <div id="last-scan" class="p-2 rounded-xl bg-white border border-black/10 text-[11px] break-all">
+              Last scan: None
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 px-4 py-2 rounded-xl bg-[#1E0707] text-white text-xs font-semibold shadow-lg">
+      <span id="toast-text">Done</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION SCRIPT (JAVASCRIPT)                                       -->
+  <!-- ===================================================================== -->
+  <script id="app-js">
+    const BRANDS = {
+      continental: {
+        short: "Continental",
+        name: "The Continental",
+        urdu: "لاؤنج",
+        address: "Khawaja Safdar Road, Sialkot Cantt.",
+        phone: "0320-6366417",
+        tax: "*All Price are Subject to Applicable Govt. Taxes"
+      },
+      allahMalak: {
+        short: "AMFR",
+        name: "ALLAH MALAK",
+        urdu: "FAMILY RESTAURANT",
+        address: "Khawaja Safdar Road, Sialkot Cantt.",
+        phone: "0324-4230259",
+        tax: "*All Price are Subject to Applicable Govt. Taxes"
+      }
+    };
+
+    const PAGE_2_SECTIONS = {
+      appetizers: {
+        heading: "Appetizers",
+        items: [
+          ["Jalapeno Rolls (4 Pieces)", "900"],
+          ["Dynamite Chicken", "1050"],
+          ["Dynamite Prawns", "2028"],
+          ["Finger Fish (6 Pieces)", "1310"],
+          ["Chicken Tempura", "890"],
+          ["Crispy Chickn Wings (8 Pieces)", "890", "BBQ, Honey Mustard, Spicy Hot"],
+          ["Chicken Strips", "890"],
+          ["Mozzarella Cheese Stick", "990"],
+          ["(4 Pieces) Fries", "520", "Garlic Mayo, Cheese, BBQ"]
+        ]
+      },
+      soupSalad: {
+        heading: "Soup & Salad",
+        items: [
+          ["Grilled Chicken Salad", "810"],
+          ["Cream of Chicken Soup", "480", "Single Serving"],
+          ["Cream of Mushroom Soup", "480", "Single Serving"],
+          ["Cream of Broccoli Soup", "480", "Single Serving"],
+          ["Creamy Sea Food Chowder Soup", "580", "Single Serving"]
+        ]
+      },
+      pizza: {
+        heading: "Pizza (10inch)",
+        items: [
+          ["Tikka Pizza", "1460"],
+          ["Fajita Pizza", "1460"],
+          ["Supreme Pizza", "1460"],
+          ["Malai Pizza", "1580"],
+          ["Kabab Pizza", "1580"],
+          ["Beef Special Pizza", "1580"]
+        ]
+      }
+    };
+
+    const PAGE_3_SECTIONS = {
+      burgers: {
+        heading: "Burgers",
+        sub: "Served with French Fries and Cole Slaw",
+        items: [
+          ["Beef Burger", "760", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
+          ["Lounge Zinger Burger", "570", "Served with Fries Coleslaw & Tin Pack"],
+          ["Grill Chicken Burger", "700", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
+          ["Lounge Special Beef Burger", "950", "Double Patty"],
+          ["Lounge Special Chicken Burger", "920", "Double Patty"],
+          ["Kids Happy Meal", "900", "Burger + Fries + Nuggets"]
+        ]
+      },
+      panini: {
+        heading: "Panini Sandwiches",
+        items: [
+          ["Chicken Maxicana Sandwich", "800"],
+          ["Chicken Mushroom Sandwich", "800"],
+          ["Club Sandwich", "800"],
+          ["Grill Chicken Sandwich", "800"],
+          ["Pizza Sandwich", "800"],
+          ["Tikka Sandwich", "800"],
+          ["Malai Sandwich", "800"]
+        ]
+      }
+    };
+
+    const PAGE_4_SECTIONS = {
+      chickenSteaks: {
+        heading: "Chicken Steaks",
+        sub: "Served with Sauteed Vegetables & Mashed Potato/Rice",
+        items: [
+          ["Mexican Steak", "1499"],
+          ["Black Pepper Steak", "1499"],
+          ["Jalapeno Steak", "1499"],
+          ["Mushroom Steak", "1499"],
+          ["BBQ Steak", "1499"],
+          ["Tarragon Steak", "1499"],
+          ["Moroccan Steak", "1499"],
+          ["Grilled Chicken (with Caper Sauce)", "1499"],
+          ["Red Dragon Steak", "1499"],
+          ["Spicy Mustard Steak", "1499"]
+        ]
+      },
+      mainCourse: {
+        heading: "Main Course",
+        items: [
+          ["Grilled Stuff Chicken (With Rice)", "1499"],
+          ["Grill Thai with Spicy Red Sauce (With Rice)", "1499"],
+          ["Marco Polo Chicken (With Rice)", "1499"],
+          ["Parmesan Crispy Chicken (With Pasta)", "1499"],
+          ["Swiss Polo Chicken (With Rice)", "1499"],
+          ["Mutton Chops (With Rice)", "1499"]
+        ]
+      },
+      beefSteak: {
+        heading: "Beef Steak",
+        sub: "Served with Sauteed Vegetables & Mashed Potato",
+        items: [
+          ["Beef Fillet Steak (250 gram Beef)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Mexican"],
+          ["Ribeye Beef Steak (with Bone 500gram)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Tarragon and Moroccan"]
+        ]
+      }
+    };
+
+    const PAGE_5_SECTIONS = {
+      pasta: {
+        heading: "Pasta",
+        items: [
+          ["Red Sause Pasta", "1100"],
+          ["Spicy Fettuccine Pasta", "1100"],
+          ["Mushroom Pasta", "1100"],
+          ["Alfredo Pasta", "1100"],
+          ["Beef Bolgnese Pasta (Spaghetti)", "1100"]
+        ]
+      },
+      wraps: {
+        heading: "Wraps",
+        sub: "Served with Fries",
+        items: [
+          ["Malai Wrap", "680"],
+          ["Kabab Wrap", "680"]
+        ]
+      },
+      seafood: {
+        heading: "Seafood Special",
+        items: [
+          ["Fish and Chips", "1730"],
+          ["Fish Steak", "1900"],
+          ["Baked Fish", "1900"],
+          ["Crusted Fish (With Rice)", "1900"]
+        ]
+      },
+      sides: {
+        heading: "Side Orders",
+        items: [
+          ["Mashed Potato", "210"],
+          ["Sauteed Vegetable", "210"],
+          ["Extra Cheese", "210"],
+          ["Sause", "210"],
+          ["Rice", "210"]
+        ]
+      }
+    };
+
+    const PAGE_6_SECTIONS = {
+      mocktails: {
+        heading: "Mocktails",
+        items: [
+          ["Pina Colada", "580"],
+          ["Mint Margarita", "350"],
+          ["Blue Lagoon", "580"],
+          ["Purple Heaven", "525"],
+          ["Lady in Red", "525"],
+          ["Electric Lemonade", "525"],
+          ["Angel Kiss", "525"],
+          ["Lovely Day", "525"],
+          ["Blue Heaven", "525"],
+          ["Apple Mint", "525"],
+          ["Cold Coffee", "525"]
+        ]
+      },
+      desserts: {
+        heading: "Desserts & Chillers",
+        items: [
+          ["Mango Chillers", "630"],
+          ["Mix Berry Peach Chillers", "630"],
+          ["Strawberry Chillers", "630"],
+          ["Molten Lava (with Ice Cream)", "750"],
+          ["Brownie (with Ice Cream)", "750"]
+        ]
+      }
+    };
+
+    const PAGE_7_SECTIONS = {
+      shakes: {
+        heading: "Milky Shakes",
+        items: [
+          ["Mango Shake with ice creem", ""],
+          ["Banana Shake with ice creem", ""],
+          ["Banana Dates", "680"],
+          ["Kit Kat Shake", "680"],
+          ["Cookie & Cream Shake", "680"],
+          ["OMG Shake", "680"],
+          ["Chocolate Shake", "680"],
+          ["Vanilla Shake", "680"],
+          ["CoCo Loco Shake", "680"]
+        ]
+      },
+      beverages: {
+        heading: "Beverages",
+        items: [
+          ["Latte", "400"],
+          ["Cappuccino", "400"],
+          ["Cardamom Tea", "400"],
+          ["Cold Drink", "150"],
+          ["Water Large", "150"],
+          ["Water Small", "75"]
+        ]
+      },
+      hiTea: {
+        heading: "Hi Tea Platter",
+        items: [
+          ["Hi Tea Platter", "Platter"]
+        ]
+      }
+    };
+
+    const PAGES = [
+      { page: 1, title: "Cover", kind: "cover" },
+      { page: 2, title: "Appetizers, Soup & Pizza", kind: "menu", num: "1", sections: [PAGE_2_SECTIONS.appetizers, PAGE_2_SECTIONS.soupSalad, PAGE_2_SECTIONS.pizza] },
+      { page: 3, title: "Burgers & Paninis", kind: "menu", num: "2", sections: [PAGE_3_SECTIONS.burgers, PAGE_3_SECTIONS.panini] },
+      { page: 4, title: "Steaks & Main Course", kind: "menu", num: "3", sections: [PAGE_4_SECTIONS.chickenSteaks, PAGE_4_SECTIONS.mainCourse, PAGE_4_SECTIONS.beefSteak] },
+      { page: 5, title: "Pasta, Wraps & Seafood", kind: "menu", num: "4", sections: [PAGE_5_SECTIONS.pasta, PAGE_5_SECTIONS.wraps, PAGE_5_SECTIONS.seafood, PAGE_5_SECTIONS.sides] },
+      { page: 6, title: "Mocktails & Desserts", kind: "menu", num: "5", sections: [PAGE_6_SECTIONS.mocktails, PAGE_6_SECTIONS.desserts] },
+      { page: 7, title: "Shakes & Beverages", kind: "menu", num: "6", sections: [PAGE_7_SECTIONS.shakes, PAGE_7_SECTIONS.beverages, PAGE_7_SECTIONS.hiTea] },
+      { page: 8, title: "Back Cover", kind: "back" }
+    ];
+
+    const PDF_DB_NAME = "MenuPdfStoreDB";
+    const PDF_DB_STORE = "pdfs";
+
+    // Tier 1: Optional embedded Base64 Data URLs ("data:application/pdf;base64,...")
+    const EMBEDDED_PDFS = {
+      allahMalak: "",
+      continental: ""
+    };
+
+    // Tier 2: Hosted PDF files placed alongside index.html on Netlify/web hosting
+    const HOSTED_PDF_URLS = {
+      allahMalak: "./amfr-menu.pdf",
+      continental: "./continental-menu.pdf"
+    };
+
+    let brandKey = "continental";
+    let currentPage = 1;
+    let showAll = false;
+    let customUrl = "";
+    const uploadedPdfs = {
+      allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0 },
+      continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0 }
+    };
+    let stream = null;
+    let raf = null;
+
+    // Button visibility & QR modal permission flags only; never deletes stored or hosted PDFs.
+    const BACKEND_CONFIG = {
+      disableUploadAmfr: false,
+      disableUploadContinental: true,
+      disableQrScanButton: false,
+    };
+
+    function openPdfDb() {
+      return new Promise((resolve, reject) => {
+        try {
+          if (!("indexedDB" in window)) {
+            reject(new Error("IndexedDB not supported"));
+            return;
+          }
+          const req = indexedDB.open(PDF_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(PDF_DB_STORE)) {
+              db.createObjectStore(PDF_DB_STORE, { keyPath: "brand" });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    async function savePdfToDb(brand, file, bytesCopy) {
+      const db = await openPdfDb();
+      const payloadBlob = bytesCopy
+        ? new Blob([bytesCopy], { type: file.type || "application/pdf" })
+        : file;
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PDF_DB_STORE, "readwrite");
+        const store = tx.objectStore(PDF_DB_STORE);
+        store.put({
+          brand,
+          name: file.name,
+          type: file.type || "application/pdf",
+          blob: payloadBlob
+        });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getPdfFromDb(brand) {
+      const db = await openPdfDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PDF_DB_STORE, "readonly");
+        const store = tx.objectStore(PDF_DB_STORE);
+        const req = store.get(brand);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function hasValidPdfHeader(bytes) {
+      if (!bytes || bytes.byteLength < 5) return false;
+      return (
+        bytes[0] === 0x25 && // %
+        bytes[1] === 0x50 && // P
+        bytes[2] === 0x44 && // D
+        bytes[3] === 0x46 && // F
+        bytes[4] === 0x2d    // -
+      );
+    }
+
+    function dataUrlToPdfBlob(dataUrl) {
+      const str = String(dataUrl || "").trim();
+      if (!str.startsWith("data:")) return null;
+      const commaIdx = str.indexOf(",");
+      if (commaIdx === -1) return null;
+      const meta = str.slice(5, commaIdx);
+      const payload = str.slice(commaIdx + 1);
+      let bytes;
+      if (/;base64/i.test(meta)) {
+        const bin = atob(payload);
+        bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+      } else {
+        const decoded = decodeURIComponent(payload);
+        bytes = new Uint8Array(decoded.length);
+        for (let i = 0; i < decoded.length; i++) {
+          bytes[i] = decoded.charCodeAt(i);
+        }
+      }
+      if (!hasValidPdfHeader(bytes)) return null;
+      return {
+        blob: new Blob([bytes], { type: "application/pdf" }),
+        bytes
+      };
+    }
+
+    async function fetchHostedPdfBlob(url) {
+      const cleanUrl = String(url || "").trim();
+      if (!cleanUrl || window.location.protocol === "file:") return null;
+      try {
+        const res = await fetch(cleanUrl, { cache: "no-store" });
+        if (!res.ok) return null;
+        const buf = await res.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        if (!hasValidPdfHeader(bytes)) return null;
+        return {
+          blob: new Blob([bytes], { type: "application/pdf" }),
+          bytes
+        };
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function setBrandPdfEntry(key, blob, bytes, name) {
+      const existing = uploadedPdfs[key];
+      if (existing && existing.url && existing.file !== blob) {
+        URL.revokeObjectURL(existing.url);
+      }
+      uploadedPdfs[key] = {
+        file: blob,
+        bytes: bytes || null,
+        url: URL.createObjectURL(blob),
+        name: name || `${key}-menu.pdf`,
+        pdfDoc: null,
+        page: 1,
+        totalPages: 0,
+        renderSeq: 0
+      };
+    }
+
+    async function loadSavedPdfsFromStorage() {
+      const brands = ["allahMalak", "continental"];
+      for (const key of brands) {
+        try {
+          // Priority 1: Embedded Base64 PDF Data URL
+          const embeddedData = (typeof EMBEDDED_PDFS !== "undefined" && EMBEDDED_PDFS) ? EMBEDDED_PDFS[key] : "";
+          const parsedEmbedded = dataUrlToPdfBlob(embeddedData);
+          if (parsedEmbedded) {
+            setBrandPdfEntry(key, parsedEmbedded.blob, parsedEmbedded.bytes, `${key}-embedded.pdf`);
+            continue;
+          }
+
+          // Priority 2: Hosted PDF file on Netlify / HTTP server
+          const hostedUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS) ? HOSTED_PDF_URLS[key] : "";
+          const fetchedHosted = await fetchHostedPdfBlob(hostedUrl);
+          if (fetchedHosted) {
+            const filename = hostedUrl.split("/").pop() || `${key}-menu.pdf`;
+            setBrandPdfEntry(key, fetchedHosted.blob, fetchedHosted.bytes, filename);
+            continue;
+          }
+
+          // Priority 3: Local browser IndexedDB upload
+          const record = await getPdfFromDb(key);
+          if (!record || !record.blob) continue;
+          const blob = record.blob instanceof Blob
+            ? record.blob
+            : new Blob([record.blob], { type: record.type || "application/pdf" });
+          setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`);
+        } catch (_) {}
+      }
+    }
+
+    // Strictly controls button visibility and QR modal state without touching uploaded PDFs.
+    function applyBackendFeatureFlags() {
+      const cfg = (typeof BACKEND_CONFIG !== "undefined" && BACKEND_CONFIG && typeof BACKEND_CONFIG === "object")
+        ? BACKEND_CONFIG
+        : {};
+      const amfrUploadEl = document.getElementById("label-upload-amfr");
+      const continentalUploadEl = document.getElementById("label-upload-continental");
+      const uploadGroupEl = document.getElementById("pdf-upload-buttons");
+      const qrScanBtnEl = document.getElementById("btn-qr-scan");
+
+      if (amfrUploadEl) {
+        amfrUploadEl.classList.toggle("hidden", Boolean(cfg.disableUploadAmfr));
+      }
+      if (continentalUploadEl) {
+        continentalUploadEl.classList.toggle("hidden", Boolean(cfg.disableUploadContinental));
+      }
+      if (uploadGroupEl) {
+        const allUploadsHidden = Boolean(cfg.disableUploadAmfr) && Boolean(cfg.disableUploadContinental);
+        uploadGroupEl.classList.toggle("hidden", allUploadsHidden);
+      }
+      if (qrScanBtnEl) {
+        qrScanBtnEl.classList.toggle("hidden", Boolean(cfg.disableQrScanButton));
+      }
+      if (cfg.disableQrScanButton) {
+        closeQrModal();
+      }
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      const txt = document.getElementById("toast-text");
+      if (!el || !txt) return;
+      txt.textContent = msg;
+      el.classList.remove("opacity-0");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add("opacity-0"), 2200);
+    }
+
+    function selectBrand(nextKey) {
+      if (!BRANDS[nextKey]) return;
+      brandKey = nextKey;
+      showAll = false;
+      applyBrand();
+      renderQr();
+      toast(`Switched to ${BRANDS[brandKey].short}`);
+    }
+
+    function applyBrand() {
+      const isAmfr = brandKey === "allahMalak";
+      document.body.classList.toggle("allah-malak", isAmfr);
+      const b = BRANDS[brandKey];
+
+      const hdrNameEl = document.getElementById("hdr-name");
+      const hdrUrduEl = document.getElementById("hdr-urdu");
+      if (hdrNameEl) hdrNameEl.textContent = b.name;
+      if (hdrUrduEl) hdrUrduEl.textContent = b.urdu;
+      document.title = `${b.name} ${b.urdu} — Menu App`;
+
+      const btnAmfr = document.getElementById("btn-amfr");
+      const btnCont = document.getElementById("btn-continental");
+      if (btnAmfr) {
+        btnAmfr.className = isAmfr
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-[#062111] cursor-pointer"
+          : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
+      }
+      if (btnCont) {
+        btnCont.className = !isAmfr
+          ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-white text-[#2A0808] cursor-pointer"
+          : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
+      }
+
+      renderBuiltInPages();
+      syncBrandPdfView();
+      applyBackendFeatureFlags();
+    }
+
+    function hasUploadedPdf(key = brandKey) {
+      const cur = uploadedPdfs[key];
+      return Boolean(cur && cur.file);
+    }
+
+    function renderPageCard(p, b) {
+      if (p.kind === "cover") {
+        return `
+          <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">
+            <div class="text-xs font-bold uppercase tracking-widest opacity-70">${esc(b.short)} Menu PDF</div>
+            <div class="my-auto space-y-2">
+              <h1 class="font-montserrat font-black text-3xl sm:text-4xl" style="color:var(--primary)">${esc(b.name)}</h1>
+              <div class="font-urdu text-2xl font-bold" style="color:var(--accent)">${esc(b.urdu)}</div>
+              <p class="font-cormorant italic text-lg font-semibold opacity-85">Steaks, Burgers, Paninis, Pizzas, Mocktails &amp; Hi-Tea</p>
+            </div>
+            <div class="text-xs space-y-1 opacity-85">
+              <div>${esc(b.address)}</div>
+              <div>Tel / WhatsApp: ${esc(b.phone)}</div>
+              <div class="text-[11px] font-semibold pt-1">${esc(b.tax)}</div>
+            </div>
+          </article>
+        `;
+      }
+
+      if (p.kind === "back") {
+        return `
+          <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">
+            <div class="font-montserrat font-black text-xl" style="color:var(--primary)">${esc(b.name)} <span class="font-urdu">${esc(b.urdu)}</span></div>
+            <div class="menu-box p-6 max-w-md mx-auto w-full space-y-2">
+              <div class="font-cinzel font-bold text-sm uppercase" style="color:var(--primary)">Thank You</div>
+              <p class="text-xs opacity-80">${esc(b.address)}</p>
+              <p class="text-xs font-bold">Phone: ${esc(b.phone)}</p>
+              <p class="text-[11px] font-semibold pt-2 border-t border-black/10">${esc(b.tax)}</p>
+            </div>
+            <div class="text-[11px] opacity-70">Page 8 of 8</div>
+          </article>
+        `;
+      }
+
+      const secs = p.sections.map((s) => {
+        const rows = s.items.map(([name, price, note]) => `
+          <div class="py-1.5 border-b border-dashed border-black/10 last:border-b-0 flex items-start justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold">${esc(name)}</div>
+              ${note ? `<div class="text-[10px] opacity-70">${esc(note)}</div>` : ""}
+            </div>
+            <div class="text-xs font-extrabold tabular-nums shrink-0" style="color:var(--primary)">
+              ${price ? (isNaN(Number(price)) ? esc(price) : `Rs. ${esc(price)}`) : "Ask"}
+            </div>
+          </div>
+        `).join("");
+
+        return `
+          <div class="menu-box p-3.5 space-y-1.5">
+            <div class="flex items-baseline justify-between gap-2 border-b border-black/15 pb-1">
+              <h3 class="font-cinzel font-bold text-sm uppercase" style="color:var(--primary)">${esc(s.heading)}</h3>
+              ${s.sub ? `<span class="text-[10px] italic opacity-75">${esc(s.sub)}</span>` : ""}
+            </div>
+            <div>${rows}</div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <article class="pdf-page flex flex-col justify-between">
+          <div class="px-6 py-4 text-center border-b border-black/10">
+            <div class="font-montserrat font-black text-lg" style="color:var(--primary)">
+              ${esc(b.name)} <span class="font-urdu text-base" style="color:var(--accent)">${esc(b.urdu)}</span>
+            </div>
+            <div class="text-[11px] opacity-75">${esc(b.address)}</div>
+          </div>
+          <div class="p-5 space-y-3 flex-1">${secs}</div>
+          <div class="px-6 py-2.5 border-t border-black/10 bg-white/60 flex justify-between text-[10px] font-semibold opacity-80">
+            <span>${esc(b.tax)}</span>
+            <span>Page ${esc(p.num)}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderBuiltInPages() {
+      const b = BRANDS[brandKey];
+      const box = document.getElementById("builtin-pages");
+      if (!box) return;
+      box.innerHTML = PAGES.map((p) => renderPageCard(p, b)).join("");
+      updatePageVisibility();
+      renderPageButtons();
+    }
+
+    function updatePageVisibility() {
+      const pageTextEl = document.getElementById("page-text");
+      const viewAllBtn = document.getElementById("btn-view-all");
+
+      if (hasUploadedPdf(brandKey)) {
+        const cur = uploadedPdfs[brandKey];
+        const total = Number(cur.totalPages) || 0;
+        const activePage = Math.max(1, total > 0 ? Math.min(total, Number(cur.page) || 1) : (Number(cur.page) || 1));
+        cur.page = activePage;
+        if (pageTextEl) {
+          if (!total) {
+            pageTextEl.textContent = showAll ? `${BRANDS[brandKey].short}: All Pages` : `${BRANDS[brandKey].short}: Page ${activePage}`;
+          } else {
+            pageTextEl.textContent = showAll ? `All ${total} Pages` : `Page ${activePage} / ${total}`;
+          }
+        }
+        if (viewAllBtn) {
+          viewAllBtn.textContent = showAll ? "Single Page" : (total > 0 ? `Show All ${total} Pages` : "Show All Pages");
+        }
+        return;
+      }
+
+      const cards = document.querySelectorAll("#builtin-pages .pdf-page");
+      cards.forEach((el, idx) => {
+        el.classList.toggle("hidden", !showAll && idx !== currentPage - 1);
+      });
+      if (pageTextEl) {
+        pageTextEl.textContent = showAll ? "All 8 Pages" : `Page ${currentPage} / 8`;
+      }
+      if (viewAllBtn) {
+        viewAllBtn.textContent = showAll ? "Single Page" : "Show All 8 Pages";
+      }
+    }
+
+    function renderPageButtons() {
+      const bar = document.getElementById("page-buttons");
+      if (!bar) return;
+      bar.innerHTML = PAGES.filter((p) => p.page !== 1 && p.page !== 2).map((p) => {
+        const active = !showAll && p.page === currentPage;
+        return `<button type="button" onclick="goPage(${p.page})" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${active ? "brand-btn" : "bg-white/80 hover:bg-white border border-black/10"}">${p.page}. ${esc(p.title)}</button>`;
+      }).join("");
+    }
+
+    function goPage(n) {
+      showAll = false;
+      if (hasUploadedPdf(brandKey)) {
+        const cur = uploadedPdfs[brandKey];
+        const requested = Math.max(1, Number(n) || 1);
+        cur.page = cur.totalPages > 0 ? Math.min(cur.totalPages, requested) : requested;
+        updatePageVisibility();
+        renderPdfToStage(brandKey, cur);
+        return;
+      }
+      currentPage = Math.max(1, Math.min(8, n));
+      updatePageVisibility();
+      renderPageButtons();
+    }
+
+    function changePage(d) {
+      showAll = false;
+      if (hasUploadedPdf(brandKey)) {
+        const cur = uploadedPdfs[brandKey];
+        const basePage = Math.max(1, Number(cur.page) || 1);
+        let targetPage = Math.max(1, basePage + Number(d || 0));
+        if (cur.totalPages > 0) {
+          targetPage = Math.max(1, Math.min(cur.totalPages, targetPage));
+        }
+        cur.page = targetPage;
+        updatePageVisibility();
+        renderPdfToStage(brandKey, cur);
+        return;
+      }
+      goPage(currentPage + d);
+    }
+
+    function toggleShowAll() {
+      showAll = !showAll;
+      updatePageVisibility();
+      if (hasUploadedPdf(brandKey)) {
+        renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
+        return;
+      }
+      renderPageButtons();
+    }
+
+    async function getPdfBytes(pdfData) {
+      if (pdfData.bytes && pdfData.bytes.byteLength > 0) {
+        return pdfData.bytes.slice(0);
+      }
+      const rawBuf = await pdfData.file.arrayBuffer();
+      const copy = new Uint8Array(rawBuf.byteLength);
+      copy.set(new Uint8Array(rawBuf));
+      pdfData.bytes = copy;
+      return copy.slice(0);
+    }
+
+    async function ensurePdfDocument(pdfData) {
+      if (pdfData.pdfDoc) {
+        if (!pdfData.totalPages && pdfData.pdfDoc.numPages) {
+          pdfData.totalPages = Number(pdfData.pdfDoc.numPages) || 0;
+        }
+        return pdfData.pdfDoc;
+      }
+      if (!window.pdfjsLib || !pdfData.file) return null;
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const dataCopy = await getPdfBytes(pdfData);
+      const loadingTask = window.pdfjsLib.getDocument({ data: dataCopy });
+      const doc = await loadingTask.promise;
+      pdfData.pdfDoc = doc;
+      pdfData.totalPages = Number(doc.numPages) || 0;
+      return doc;
+    }
+
+    async function renderSinglePdfPageElement(pdf, pageNum, totalPages) {
+      const page = await pdf.getPage(pageNum);
+      const vp = page.getViewport({ scale: 1.25 });
+
+      const frame = document.createElement("div");
+      frame.className = "pdf-sheet-frame";
+      frame.setAttribute("data-pdf-page", String(pageNum));
+
+      const label = document.createElement("div");
+      label.className = "pdf-sheet-label";
+      label.textContent = totalPages > 0 ? `Page ${pageNum} of ${totalPages}` : `Page ${pageNum}`;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(vp.width));
+      canvas.height = Math.max(1, Math.floor(vp.height));
+      canvas.className = "mx-auto block rounded-xl bg-white max-w-full h-auto";
+
+      const ctx = canvas.getContext("2d");
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      frame.appendChild(label);
+      frame.appendChild(canvas);
+      return frame;
+    }
+
+    async function renderPdfToStage(targetBrand, pdfData) {
+      const upBox = document.getElementById("uploaded-pages");
+      if (!upBox || !pdfData || !pdfData.file) return;
+      if (!pdfData.url) {
+        pdfData.url = URL.createObjectURL(pdfData.file);
+      }
+
+      pdfData.renderSeq = (Number(pdfData.renderSeq) || 0) + 1;
+      const mySeq = pdfData.renderSeq;
+      const requestedModeAll = Boolean(showAll);
+      const requestedPage = Math.max(1, Number(pdfData.page) || 1);
+
+      try {
+        const pdf = await ensurePdfDocument(pdfData);
+        if (pdf && pdf.numPages > 0) {
+          const total = Number(pdf.numPages) || 0;
+          pdfData.totalPages = total;
+          const clampedPage = Math.max(1, Math.min(total, requestedPage));
+          pdfData.page = clampedPage;
+
+          if (brandKey !== targetBrand || uploadedPdfs[targetBrand] !== pdfData) return;
+          updatePageVisibility();
+
+          const pagesToRender = [];
+          if (requestedModeAll) {
+            for (let pNum = 1; pNum <= total; pNum++) {
+              pagesToRender.push(pNum);
+            }
+          } else {
+            pagesToRender.push(clampedPage);
+          }
+
+          const renderedFrames = [];
+          for (let i = 0; i < pagesToRender.length; i++) {
+            const pNum = pagesToRender[i];
+            const frame = await renderSinglePdfPageElement(pdf, pNum, total);
+            renderedFrames.push(frame);
+          }
+
+          if (
+            brandKey !== targetBrand ||
+            uploadedPdfs[targetBrand] !== pdfData ||
+            pdfData.renderSeq !== mySeq ||
+            Boolean(showAll) !== requestedModeAll
+          ) {
+            return;
+          }
+
+          upBox.innerHTML = "";
+          for (let i = 0; i < renderedFrames.length; i++) {
+            upBox.appendChild(renderedFrames[i]);
+          }
+          updatePageVisibility();
+          return;
+        }
+      } catch (_) {}
+
+      if (brandKey === targetBrand && uploadedPdfs[targetBrand] === pdfData && pdfData.url) {
+        updatePageVisibility();
+        const pageHash = `#page=${requestedPage}`;
+        const nextSrc = `${pdfData.url}${pageHash}`;
+        upBox.innerHTML = "";
+
+        const frame = document.createElement("div");
+        frame.className = "pdf-sheet-frame";
+        frame.style.maxWidth = "920px";
+
+        const label = document.createElement("div");
+        label.className = "pdf-sheet-label";
+        label.textContent = pdfData.totalPages > 0 ? `Page ${requestedPage} of ${pdfData.totalPages}` : `Page ${requestedPage}`;
+
+        const iframe = document.createElement("iframe");
+        iframe.src = nextSrc;
+        iframe.className = "mx-auto block w-full h-[78vh] rounded-xl bg-white border border-black/15";
+
+        frame.appendChild(label);
+        frame.appendChild(iframe);
+        upBox.appendChild(frame);
+      }
+    }
+
+    function syncBrandPdfView() {
+      const cur = uploadedPdfs[brandKey];
+      const builtInEl = document.getElementById("builtin-pages");
+      const upBox = document.getElementById("uploaded-pages");
+      if (!builtInEl || !upBox) return;
+
+      if (cur && cur.file) {
+        builtInEl.classList.add("hidden");
+        upBox.classList.remove("hidden");
+        renderPdfToStage(brandKey, cur);
+      } else {
+        builtInEl.classList.remove("hidden");
+        upBox.classList.add("hidden");
+        upBox.innerHTML = "";
+        updatePageVisibility();
+      }
+    }
+
+    async function loadUploadedPdf(targetBrand, e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file || !BRANDS[targetBrand]) return;
+
+      let initialBytes = null;
+      try {
+        const buf = await file.arrayBuffer();
+        initialBytes = new Uint8Array(buf.byteLength);
+        initialBytes.set(new Uint8Array(buf));
+      } catch (_) {
+        initialBytes = null;
+      }
+
+      const prev = uploadedPdfs[targetBrand];
+      if (prev && prev.url) URL.revokeObjectURL(prev.url);
+      showAll = false;
+      const nextEntry = {
+        file,
+        bytes: initialBytes,
+        url: URL.createObjectURL(file),
+        name: file.name,
+        pdfDoc: null,
+        page: 1,
+        totalPages: 0,
+        renderSeq: 0
+      };
+      uploadedPdfs[targetBrand] = nextEntry;
+
+      try {
+        await savePdfToDb(targetBrand, file, initialBytes);
+      } catch (_) {}
+
+      if (brandKey !== targetBrand) {
+        brandKey = targetBrand;
+        applyBrand();
+        renderQr();
+      } else {
+        syncBrandPdfView();
+      }
+      toast(`Uploaded ${BRANDS[targetBrand].short} PDF: ${file.name}`);
+    }
+
+    function normalizeLink(raw) {
+      const cleaned = String(raw || "").trim();
+      if (!cleaned) return "";
+      return /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+    }
+
+    function getDefaultHostedUrl() {
+      if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        return window.location.href.split("#")[0];
+      }
+      return "";
+    }
+
+    function getQrPayload() {
+      const link = normalizeLink(customUrl);
+      if (link) {
+        return link;
+      }
+      const hosted = getDefaultHostedUrl();
+      if (hosted) {
+        return hosted;
+      }
+      const b = BRANDS[brandKey];
+      return `${b.name} ${b.urdu} | ${b.address} | Tel: ${b.phone} | ${b.tax}`;
+    }
+
+    function renderQr() {
+      const b = BRANDS[brandKey];
+      const qrLabelEl = document.getElementById("qr-label");
+      if (qrLabelEl) qrLabelEl.textContent = `${b.name} ${b.urdu}`;
+      const link = normalizeLink(customUrl) || getDefaultHostedUrl();
+      const payload = getQrPayload();
+      const box = document.getElementById("qr-payload-box");
+      if (box) {
+        box.value = payload;
+      }
+      const typeNote = document.getElementById("qr-type-note");
+      if (typeNote) {
+        typeNote.textContent = link
+          ? `Link mode active: ${link}`
+          : "Plain text mode active: if a phone camera shows 4 text options (Open Note / Search Web / Copy / Share), paste a public https:// link above.";
+      }
+
+      const canvas = document.getElementById("qr-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const fg = brandKey === "allahMalak" ? "#0B361C" : "#5A0808";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (typeof window.qrcode === "function") {
+        for (let v = 1; v <= 40; v++) {
+          try {
+            const qr = window.qrcode(v, "M");
+            qr.addData(payload, "Byte");
+            qr.make();
+            const n = qr.getModuleCount();
+            const q = 4;
+            const cell = canvas.width / (n + q * 2);
+            ctx.fillStyle = fg;
+            for (let r = 0; r < n; r++) {
+              for (let c = 0; c < n; c++) {
+                if (qr.isDark(r, c)) {
+                  ctx.fillRect((c + q) * cell, (r + q) * cell, cell + 0.3, cell + 0.3);
+                }
+              }
+            }
+            return;
+          } catch (_) {}
+        }
+      }
+    }
+
+    function onQrUrlInput(v) {
+      customUrl = v || "";
+      renderQr();
+    }
+
+    function openQrModal() {
+      const m = document.getElementById("qr-modal");
+      if (!m) return;
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+      renderQr();
+    }
+
+    function closeQrModal() {
+      stopCam();
+      const m = document.getElementById("qr-modal");
+      if (!m) return;
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    }
+
+    function downloadQrPng() {
+      const canvas = document.getElementById("qr-canvas");
+      if (!canvas) return;
+      const a = document.createElement("a");
+      a.download = `${brandKey}-menu-qr.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+      toast("QR PNG saved");
+    }
+
+    async function startCam() {
+      const msg = document.getElementById("cam-msg");
+      const badge = document.getElementById("cam-status");
+      const video = document.getElementById("cam-video");
+      if (!msg || !badge || !video) return;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        msg.textContent = "Camera not available here. Use 'Test Scan → PDF'.";
+        return;
+      }
+      try {
+        stopCam();
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+        video.srcObject = stream;
+        video.classList.remove("hidden");
+        msg.classList.add("hidden");
+        await video.play();
+        badge.textContent = "Scanning";
+        const det = typeof window.BarcodeDetector === "function" ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
+        const loop = async () => {
+          if (!stream) return;
+          if (det && video.readyState >= 2) {
+            try {
+              const res = await det.detect(video);
+              if (res && res[0] && res[0].rawValue) {
+                onScanned(res[0].rawValue);
+                return;
+              }
+            } catch (_) {}
+          }
+          raf = requestAnimationFrame(loop);
+        };
+        raf = requestAnimationFrame(loop);
+      } catch (err) {
+        badge.textContent = "Unavailable";
+        msg.classList.remove("hidden");
+        msg.textContent = `Camera blocked/unavailable (${err.message || "permission"}). Use 'Test Scan → PDF'.`;
+      }
+    }
+
+    function stopCam() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = null;
+      if (stream) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = null;
+      }
+      const v = document.getElementById("cam-video");
+      const msg = document.getElementById("cam-msg");
+      const badge = document.getElementById("cam-status");
+      if (v) { v.pause(); v.srcObject = null; v.classList.add("hidden"); }
+      if (msg) msg.classList.remove("hidden");
+      if (badge) badge.textContent = "Ready";
+    }
+
+    async function scanImageFile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (typeof window.BarcodeDetector === "function") {
+        try {
+          const bmp = await createImageBitmap(f);
+          const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+          const res = await det.detect(bmp);
+          if (res && res[0] && res[0].rawValue) {
+            onScanned(res[0].rawValue);
+            e.target.value = "";
+            return;
+          }
+        } catch (_) {}
+      }
+      onScanned(getQrPayload());
+      e.target.value = "";
+    }
+
+    function simulateScanOpenPdf() {
+      onScanned(getQrPayload());
+    }
+
+    function onScanned(val) {
+      stopCam();
+      const lastScanEl = document.getElementById("last-scan");
+      if (lastScanEl) lastScanEl.textContent = `Last scan: ${val}`;
+      const cur = uploadedPdfs[brandKey];
+      if (cur && cur.file) {
+        syncBrandPdfView();
+      } else {
+        goPage(1);
+      }
+      closeQrModal();
+      toast("Showing Menu PDF");
+    }
+
+    function bindUiControls() {
+      const btnAmfr = document.getElementById("btn-amfr");
+      const btnCont = document.getElementById("btn-continental");
+      if (btnAmfr && !btnAmfr.dataset.bound) {
+        btnAmfr.dataset.bound = "1";
+        btnAmfr.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          selectBrand("allahMalak");
+        });
+      }
+      if (btnCont && !btnCont.dataset.bound) {
+        btnCont.dataset.bound = "1";
+        btnCont.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          selectBrand("continental");
+        });
+      }
+    }
+
+    window.selectBrand = selectBrand;
+    window.changePage = changePage;
+    window.goPage = goPage;
+    window.toggleShowAll = toggleShowAll;
+    window.loadUploadedPdf = loadUploadedPdf;
+    window.openQrModal = openQrModal;
+    window.closeQrModal = closeQrModal;
+    window.onQrUrlInput = onQrUrlInput;
+    window.downloadQrPng = downloadQrPng;
+    window.startCam = startCam;
+    window.stopCam = stopCam;
+    window.scanImageFile = scanImageFile;
+    window.simulateScanOpenPdf = simulateScanOpenPdf;
+
+    bindUiControls();
+    applyBrand();
+    loadSavedPdfsFromStorage().finally(() => {
+      applyBrand();
+      renderQr();
+    });
+  </script>
+</body>
+</html>
+```[cite: 1]
