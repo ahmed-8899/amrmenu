@@ -384,11 +384,11 @@
                 id="qr-url-input"
                 type="url"
                 oninput="onQrUrlInput(this.value)"
-                placeholder="https://example.com/menu.pdf"
+                placeholder="https://ahmed-8899.github.io/amrmenu/continental-menu.pdf"
                 class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white border border-black/15"
               />
               <p class="text-[10px] opacity-75 leading-snug">
-                A QR code only holds text or a link (not a whole PDF file). Paste a public <code class="font-mono">https://</code> PDF/website link above so scanning opens a link instead of just plain text.
+                When hosted on GitHub Pages, the QR automatically links to your active brand PDF (<code class="font-mono">continental-menu.pdf</code> or <code class="font-mono">amfr-menu.pdf</code>), or any custom <code class="font-mono">https://</code> URL entered above.
               </p>
             </div>
 
@@ -396,7 +396,7 @@
               <label class="block text-[10px] font-bold uppercase opacity-70">QR Content</label>
               <input id="qr-payload-box" type="text" readonly class="w-full px-2.5 py-1.5 rounded-xl text-[11px] bg-white border border-black/10 font-mono" />
               <p id="qr-type-note" class="text-[10px] opacity-75 leading-snug">
-                Note: If a phone camera shows 4 text options (Open Note / Search Web / Copy / Share), the QR holds plain menu text rather than a public https:// link.
+                Link mode active when hosted over https:// or when a custom URL is entered.
               </p>
             </div>
 
@@ -704,7 +704,7 @@
       continental: ""
     };
 
-    // Tier 2: Hosted PDF files placed alongside index.html on Netlify/web hosting
+    // Tier 2: Hosted PDF files placed alongside index.html on GitHub Pages / web hosting
     const HOSTED_PDF_URLS = {
       allahMalak: "./amfr-menu.pdf",
       continental: "./continental-menu.pdf"
@@ -721,10 +721,10 @@
     let stream = null;
     let raf = null;
 
-    // Button visibility & QR modal permission flags only; never deletes stored or hosted PDFs.
+    // Set false to show Upload buttons; set true after uploading to hide buttons while keeping uploaded PDFs active.
     const BACKEND_CONFIG = {
       disableUploadAmfr: true,
-      disableUploadContinental: true,
+      disableUploadContinental: false,
       disableQrScanButton: false,
     };
 
@@ -858,7 +858,17 @@
       const brands = ["allahMalak", "continental"];
       for (const key of brands) {
         try {
-          // Priority 1: Embedded Base64 PDF Data URL
+          // Priority 1: Local browser IndexedDB upload (survives even after upload button access is removed)
+          const record = await getPdfFromDb(key);
+          if (record && record.blob) {
+            const blob = record.blob instanceof Blob
+              ? record.blob
+              : new Blob([record.blob], { type: record.type || "application/pdf" });
+            setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`);
+            continue;
+          }
+
+          // Priority 2: Embedded Base64 PDF Data URL
           const embeddedData = (typeof EMBEDDED_PDFS !== "undefined" && EMBEDDED_PDFS) ? EMBEDDED_PDFS[key] : "";
           const parsedEmbedded = dataUrlToPdfBlob(embeddedData);
           if (parsedEmbedded) {
@@ -866,7 +876,7 @@
             continue;
           }
 
-          // Priority 2: Hosted PDF file on Netlify / HTTP server
+          // Priority 3: Hosted PDF file on GitHub Pages / HTTP server
           const hostedUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS) ? HOSTED_PDF_URLS[key] : "";
           const fetchedHosted = await fetchHostedPdfBlob(hostedUrl);
           if (fetchedHosted) {
@@ -874,14 +884,6 @@
             setBrandPdfEntry(key, fetchedHosted.blob, fetchedHosted.bytes, filename);
             continue;
           }
-
-          // Priority 3: Local browser IndexedDB upload
-          const record = await getPdfFromDb(key);
-          if (!record || !record.blob) continue;
-          const blob = record.blob instanceof Blob
-            ? record.blob
-            : new Blob([record.blob], { type: record.type || "application/pdf" });
-          setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`);
         } catch (_) {}
       }
     }
@@ -1344,6 +1346,12 @@
 
     function getDefaultHostedUrl() {
       if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+        const relativePdf = (HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
+        if (relativePdf) {
+          try {
+            return new URL(relativePdf, window.location.href).href;
+          } catch (_) {}
+        }
         return window.location.href.split("#")[0];
       }
       return "";
@@ -1376,7 +1384,7 @@
       if (typeNote) {
         typeNote.textContent = link
           ? `Link mode active: ${link}`
-          : "Plain text mode active: if a phone camera shows 4 text options (Open Note / Search Web / Copy / Share), paste a public https:// link above.";
+          : "Plain text mode active: open on your live https:// site or paste a public https:// PDF link above.";
       }
 
       const canvas = document.getElementById("qr-canvas");
