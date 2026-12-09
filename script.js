@@ -7,23 +7,24 @@
 //    - "html" : Always shows the built-in HTML menu cards, ignoring PDFs.
 const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
 
-// 2. BUTTON ACCESS / PERMISSIONS:
-//    - Set to `true` to REMOVE permission and HIDE that button from the front end.
-//    - Set to `false` to ALLOW and SHOW that button on the front end.
+// 2. BUTTON PERMISSIONS:
+//    - Set to `true`  = ALLOW permission (SHOW button in front end).
+//    - Set to `false` = REMOVE permission (HIDE button in front end).
+//    - Hiding an Upload or Delete button does NOT remove already-uploaded PDFs.
 const BACKEND_ACCESS_CONFIG = {
-  disableBrandAmfrButton: false,         // true = hide AMFR switch button
-  disableBrandContinentalButton: false,  // true = hide Continental switch button
-  disableQrScanButton: false,            // true = hide "QR Code & Scan" button
-  disablePrevPageButton: false,          // true = hide "‹ Prev" button
-  disableNextPageButton: false,          // true = hide "Next ›" button
-  disableShowAllButton: false,           // true = hide "Show All Pages" button
-  disableUploadAmfrButton: false,        // true = hide "Upload AMFR PDF" button
-  disableUploadContinentalButton: false, // true = hide "Upload Continental PDF" button
-  disableDeleteAmfrButton: false,        // true = hide "Delete AMFR PDF" button
-  disableDeleteContinentalButton: false  // true = hide "Delete Continental PDF" button
+  allowBrandAmfrButton: true,
+  allowBrandContinentalButton: true,
+  allowQrScanButton: true,
+  allowPrevPageButton: true,
+  allowNextPageButton: true,
+  allowShowAllButton: true,
+  allowUploadAmfrButton: false,
+  allowUploadContinentalButton: false,
+  allowDeleteAmfrButton: false,
+  allowDeleteContinentalButton: false,
 };
 
-// 4. HOSTED & EMBEDDED PDF FILES (Optional):
+// 3. HOSTED & EMBEDDED PDF FILES (Optional):
 //    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
 //    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
 const EMBEDDED_PDFS = {
@@ -35,6 +36,7 @@ const HOSTED_PDF_URLS = {
   allahMalak: "./amfr-menu.pdf",
   continental: "./continental-menu.pdf"
 };
+
 
 /* =======================================================================
    4B. BRAND DETAILS (NAME, TAGLINE, ADDRESS, PHONE, TAX NOTE)
@@ -723,61 +725,68 @@ async function loadSavedPdfsFromStorage() {
 /* =======================================================================
    4F. BACKEND ACCESS PERMISSION ENFORCEMENT
    ======================================================================= */
-function isButtonDisabled(flagName) {
-  return Boolean(
-    typeof BACKEND_ACCESS_CONFIG !== "undefined" &&
-    BACKEND_ACCESS_CONFIG &&
-    BACKEND_ACCESS_CONFIG[flagName] === true
-  );
+function isButtonAllowed(permissionName) {
+  if (
+    typeof BACKEND_ACCESS_CONFIG === "undefined" ||
+    !BACKEND_ACCESS_CONFIG ||
+    !(permissionName in BACKEND_ACCESS_CONFIG)
+  ) {
+    return true;
+  }
+  return BACKEND_ACCESS_CONFIG[permissionName] === true;
+}
+
+function isButtonDisabled(permissionName) {
+  return !isButtonAllowed(permissionName);
 }
 
 function applyBackendFeatureFlags() {
   const buttonMappings = [
-    { id: "btn-amfr", flag: "disableBrandAmfrButton" },
-    { id: "btn-continental", flag: "disableBrandContinentalButton" },
-    { id: "btn-qr-scan", flag: "disableQrScanButton" },
-    { id: "btn-prev-page", flag: "disablePrevPageButton" },
-    { id: "btn-next-page", flag: "disableNextPageButton" },
-    { id: "btn-view-all", flag: "disableShowAllButton" },
-    { id: "label-upload-amfr", flag: "disableUploadAmfrButton" },
-    { id: "label-upload-continental", flag: "disableUploadContinentalButton" },
-    { id: "btn-delete-amfr", flag: "disableDeleteAmfrButton" },
-    { id: "btn-delete-continental", flag: "disableDeleteContinentalButton" }
+    { id: "btn-amfr", permission: "allowBrandAmfrButton" },
+    { id: "btn-continental", permission: "allowBrandContinentalButton" },
+    { id: "btn-qr-scan", permission: "allowQrScanButton" },
+    { id: "btn-prev-page", permission: "allowPrevPageButton" },
+    { id: "btn-next-page", permission: "allowNextPageButton" },
+    { id: "btn-view-all", permission: "allowShowAllButton" },
+    { id: "label-upload-amfr", permission: "allowUploadAmfrButton" },
+    { id: "label-upload-continental", permission: "allowUploadContinentalButton" },
+    { id: "btn-delete-amfr", permission: "allowDeleteAmfrButton" },
+    { id: "btn-delete-continental", permission: "allowDeleteContinentalButton" }
   ];
 
-  buttonMappings.forEach(({ id, flag }) => {
+  buttonMappings.forEach(({ id, permission }) => {
     const el = document.getElementById(id);
     if (!el) return;
-    const disabled = isButtonDisabled(flag);
-    el.classList.toggle("hidden", disabled);
+    const allowed = isButtonAllowed(permission);
+    el.classList.toggle("hidden", !allowed);
     if ("disabled" in el) {
-      el.disabled = disabled;
+      el.disabled = !allowed;
     }
     const nestedInput = el.querySelector("input");
     if (nestedInput) {
-      nestedInput.disabled = disabled;
+      nestedInput.disabled = !allowed;
     }
   });
 
   const brandGroup = document.getElementById("brand-switcher-group");
   if (brandGroup) {
     const bothBrandsHidden =
-      isButtonDisabled("disableBrandAmfrButton") &&
-      isButtonDisabled("disableBrandContinentalButton");
+      !isButtonAllowed("allowBrandAmfrButton") &&
+      !isButtonAllowed("allowBrandContinentalButton");
     brandGroup.classList.toggle("hidden", bothBrandsHidden);
   }
 
   const pdfActionGroup = document.getElementById("pdf-action-buttons");
   if (pdfActionGroup) {
     const allActionsHidden =
-      isButtonDisabled("disableUploadAmfrButton") &&
-      isButtonDisabled("disableUploadContinentalButton") &&
-      isButtonDisabled("disableDeleteAmfrButton") &&
-      isButtonDisabled("disableDeleteContinentalButton");
+      !isButtonAllowed("allowUploadAmfrButton") &&
+      !isButtonAllowed("allowUploadContinentalButton") &&
+      !isButtonAllowed("allowDeleteAmfrButton") &&
+      !isButtonAllowed("allowDeleteContinentalButton");
     pdfActionGroup.classList.toggle("hidden", allActionsHidden);
   }
 
-  if (isButtonDisabled("disableQrScanButton")) {
+  if (!isButtonAllowed("allowQrScanButton")) {
     closeQrModal();
   }
 }
@@ -801,8 +810,8 @@ function toast(msg) {
 }
 
 function selectBrand(nextKey) {
-  if (nextKey === "allahMalak" && isButtonDisabled("disableBrandAmfrButton")) return;
-  if (nextKey === "continental" && isButtonDisabled("disableBrandContinentalButton")) return;
+  if (nextKey === "allahMalak" && !isButtonAllowed("allowBrandAmfrButton")) return;
+  if (nextKey === "continental" && !isButtonAllowed("allowBrandContinentalButton")) return;
   if (!BRANDS[nextKey]) return;
   brandKey = nextKey;
   currentPage = 1;
@@ -942,12 +951,12 @@ function syncMidArrows() {
   const rightArrow = document.getElementById("btn-mid-next");
   if (!leftArrow && !rightArrow) return;
 
-  const prevDisabled = isButtonDisabled("disablePrevPageButton");
-  const nextDisabled = isButtonDisabled("disableNextPageButton");
+  const prevAllowed = isButtonAllowed("allowPrevPageButton");
+  const nextAllowed = isButtonAllowed("allowNextPageButton");
 
   if (leftArrow) {
-    leftArrow.classList.toggle("hidden", prevDisabled);
-    if (!prevDisabled) {
+    leftArrow.classList.toggle("hidden", !prevAllowed);
+    if (prevAllowed) {
       let atFirst = false;
       if (shouldShowPdfOutput(brandKey)) {
         atFirst = (Number(uploadedPdfs[brandKey].page) || 1) <= 1;
@@ -959,8 +968,8 @@ function syncMidArrows() {
   }
 
   if (rightArrow) {
-    rightArrow.classList.toggle("hidden", nextDisabled);
-    if (!nextDisabled) {
+    rightArrow.classList.toggle("hidden", !nextAllowed);
+    if (nextAllowed) {
       let atLast = false;
       if (shouldShowPdfOutput(brandKey)) {
         const cur = uploadedPdfs[brandKey];
@@ -1042,8 +1051,8 @@ function goPage(n) {
 }
 
 function changePage(d) {
-  if (d < 0 && isButtonDisabled("disablePrevPageButton")) return;
-  if (d > 0 && isButtonDisabled("disableNextPageButton")) return;
+  if (d < 0 && !isButtonAllowed("allowPrevPageButton")) return;
+  if (d > 0 && !isButtonAllowed("allowNextPageButton")) return;
   showAll = false;
   if (shouldShowPdfOutput(brandKey)) {
     const cur = uploadedPdfs[brandKey];
@@ -1061,7 +1070,7 @@ function changePage(d) {
 }
 
 function toggleShowAll() {
-  if (isButtonDisabled("disableShowAllButton")) return;
+  if (!isButtonAllowed("allowShowAllButton")) return;
   showAll = !showAll;
   updatePageVisibility();
   if (shouldShowPdfOutput(brandKey)) {
@@ -1253,8 +1262,8 @@ function syncOutputView() {
 }
 
 async function loadUploadedPdf(targetBrand, e) {
-  if (targetBrand === "allahMalak" && isButtonDisabled("disableUploadAmfrButton")) return;
-  if (targetBrand === "continental" && isButtonDisabled("disableUploadContinentalButton")) return;
+  if (targetBrand === "allahMalak" && !isButtonAllowed("allowUploadAmfrButton")) return;
+  if (targetBrand === "continental" && !isButtonAllowed("allowUploadContinentalButton")) return;
 
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
@@ -1288,8 +1297,8 @@ async function loadUploadedPdf(targetBrand, e) {
 }
 
 async function deleteUploadedPdf(targetBrand) {
-  if (targetBrand === "allahMalak" && isButtonDisabled("disableDeleteAmfrButton")) return;
-  if (targetBrand === "continental" && isButtonDisabled("disableDeleteContinentalButton")) return;
+  if (targetBrand === "allahMalak" && !isButtonAllowed("allowDeleteAmfrButton")) return;
+  if (targetBrand === "continental" && !isButtonAllowed("allowDeleteContinentalButton")) return;
   if (!BRANDS[targetBrand]) return;
 
   const hadPdf = hasUploadedPdf(targetBrand);
@@ -1402,7 +1411,7 @@ function onQrUrlInput(v) {
 }
 
 function openQrModal() {
-  if (isButtonDisabled("disableQrScanButton")) return;
+  if (!isButtonAllowed("allowQrScanButton")) return;
   const m = document.getElementById("qr-modal");
   if (!m) return;
   m.classList.remove("hidden");
