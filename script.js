@@ -7,21 +7,21 @@
 //    - "html" : Always shows the built-in HTML menu cards, ignoring PDFs.
 const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
 
-// 2. BUTTON PERMISSIONS:
+// 2. BUTTON PERMISSIONS (ONE BY ONE):
 //    - Set to `true`  = ALLOW permission (SHOW button in front end).
 //    - Set to `false` = REMOVE permission (HIDE button in front end).
 //    - Hiding an Upload or Delete button does NOT remove already-uploaded PDFs.
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
   allowBrandContinentalButton: true,
-  allowQrScanButton: true,
+  allowQrScanButton: false,
   allowPrevPageButton: true,
   allowNextPageButton: true,
   allowShowAllButton: true,
   allowUploadAmfrButton: false,
   allowUploadContinentalButton: false,
   allowDeleteAmfrButton: false,
-  allowDeleteContinentalButton: false,
+  allowDeleteContinentalButton: false
 };
 
 // 3. HOSTED & EMBEDDED PDF FILES (Optional):
@@ -507,6 +507,7 @@ const BRAND_MENUS = {
    ======================================================================= */
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
+const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag"; // "true" | "false"
 
 let brandKey = "continental";
 let currentPage = 1;
@@ -525,6 +526,27 @@ const deletedBrands = {
 
 let stream = null;
 let raf = null;
+
+function isAmfrDeletedPersisted() {
+  try {
+    return window.localStorage.getItem(AMFR_DELETED_STORAGE_KEY) === "true";
+  } catch (_) {}
+  return false;
+}
+
+function setAmfrDeletedPersisted(deleted) {
+  try {
+    if (deleted) {
+      window.localStorage.setItem(AMFR_DELETED_STORAGE_KEY, "true");
+    } else {
+      window.localStorage.removeItem(AMFR_DELETED_STORAGE_KEY);
+    }
+  } catch (_) {}
+}
+
+function isAmfrPdfBlocked() {
+  return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted());
+}
 
 function getActiveMenuPages(key = brandKey) {
   return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES;
@@ -689,6 +711,10 @@ function clearBrandPdfEntry(key) {
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
   for (const key of brands) {
+    if (key === "allahMalak" && isAmfrPdfBlocked()) {
+      clearBrandPdfEntry("allahMalak");
+      continue;
+    }
     if (deletedBrands[key]) continue;
     try {
       // Priority 1: Local browser IndexedDB upload
@@ -858,6 +884,9 @@ function hasUploadedPdf(key = brandKey) {
 function shouldShowPdfOutput(key = brandKey) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html") return false;
+  if (key === "allahMalak" && isAmfrPdfBlocked()) {
+    return false;
+  }
   return hasUploadedPdf(key);
 }
 
@@ -1279,6 +1308,9 @@ async function loadUploadedPdf(targetBrand, e) {
   }
 
   deletedBrands[targetBrand] = false;
+  if (targetBrand === "allahMalak") {
+    setAmfrDeletedPersisted(false);
+  }
   setBrandPdfEntry(targetBrand, file, initialBytes, file.name, "upload");
   showAll = false;
 
@@ -1303,22 +1335,27 @@ async function deleteUploadedPdf(targetBrand) {
 
   const hadPdf = hasUploadedPdf(targetBrand);
   deletedBrands[targetBrand] = true;
+  if (targetBrand === "allahMalak") {
+    setAmfrDeletedPersisted(true);
+  }
   clearBrandPdfEntry(targetBrand);
 
   try {
     await deletePdfFromDb(targetBrand);
   } catch (_) {}
 
+  showAll = false;
+  currentPage = 1;
   if (brandKey === targetBrand) {
-    showAll = false;
-    currentPage = 1;
     syncOutputView();
   }
 
   toast(
-    hadPdf
-      ? `Deleted ${BRANDS[targetBrand].short} PDF (switched to built-in HTML)`
-      : `No ${BRANDS[targetBrand].short} PDF to delete`
+    targetBrand === "allahMalak"
+      ? "Deleted AMFR PDF (showing AMFR HTML menu)"
+      : hadPdf
+        ? `Deleted ${BRANDS[targetBrand].short} PDF (switched to built-in HTML)`
+        : `No ${BRANDS[targetBrand].short} PDF to delete`
   );
 }
 
@@ -1335,7 +1372,7 @@ function normalizeLink(raw) {
 function getDefaultHostedUrl() {
   if (window.location.protocol === "http:" || window.location.protocol === "https:") {
     const relativePdf = (HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
-    if (relativePdf && !deletedBrands[brandKey] && String(OUTPUT_DISPLAY_MODE).toLowerCase() !== "html") {
+    if (relativePdf && !deletedBrands[brandKey] && !(brandKey === "allahMalak" && isAmfrPdfBlocked()) && String(OUTPUT_DISPLAY_MODE).toLowerCase() !== "html") {
       try {
         return new URL(relativePdf, window.location.href).href;
       } catch (_) {}
