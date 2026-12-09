@@ -32,10 +32,9 @@ const EMBEDDED_PDFS = {
 };
 
 const HOSTED_PDF_URLS = {
-  allahMalak: "./amfr-menu.pdf",
-  continental: "./continental-menu.pdf"
+  allahMalak: "./amfr-menu.pdf.pdf",
+  continental: "./continental-menu.pdf.pdf"
 };
-
 
 /* =======================================================================
    4B. BRAND DETAILS (NAME, TAGLINE, ADDRESS, PHONE, TAX NOTE)
