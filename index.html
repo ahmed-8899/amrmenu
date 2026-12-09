@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Continental لاؤنج — Menu</title>
+
+  <!-- ===================================================================== -->
+  <!-- SECTION 1: EXTERNAL LIBRARIES & FONTS (CDN)                           -->
+  <!-- ===================================================================== -->
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,10 +16,14 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 
   <!-- ===================================================================== -->
-  <!-- STYLESHEET (CSS) — INCLUDES OFFLINE FALLBACK RULES (NO CDN REQUIRED) -->
+  <!-- SECTION 2: STYLESHEET (CSS) — THEME COLORS & OFFLINE FALLBACKS        -->
   <!-- ===================================================================== -->
   <style id="app-css">
+    /* ---------------------------------------------------------------------
+       2A. BRAND COLOR VARIABLES (Edit colors here for each brand)
+       --------------------------------------------------------------------- */
     :root {
+      /* Continental Theme (Default) */
       --bg-top: #FCE8CC;
       --bg-bot: #E7B77B;
       --primary: #5A0808;
@@ -25,6 +33,7 @@
     }
 
     body.allah-malak {
+      /* AMFR (Allah Malak Family Restaurant) Theme */
       --bg-top: #F7F7F2;
       --bg-bot: #E3DCC5;
       --primary: #0B361C;
@@ -33,6 +42,9 @@
       --text: #0B361C;
     }
 
+    /* ---------------------------------------------------------------------
+       2B. BASE PAGE & TYPOGRAPHY RULES
+       --------------------------------------------------------------------- */
     *, *::before, *::after {
       box-sizing: border-box;
     }
@@ -55,7 +67,9 @@
     .font-cormorant { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
     .font-urdu { font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Tahoma', serif; }
 
-    /* Offline fallback layout & utility rules */
+    /* ---------------------------------------------------------------------
+       2C. OFFLINE UTILITY FALLBACKS (Works even without Tailwind CDN)
+       --------------------------------------------------------------------- */
     .hidden { display: none !important; }
     .flex { display: flex; }
     .inline-flex { display: inline-flex; }
@@ -208,17 +222,9 @@
     .font-extrabold { font-weight: 800; }
     .font-black { font-weight: 900; }
 
-    button, label, input {
-      font-family: inherit;
-    }
-
-    button {
-      border: 0;
-    }
-
-    input[type="url"], input[type="text"] {
-      outline: none;
-    }
+    button, label, input { font-family: inherit; }
+    button { border: 0; }
+    input[type="url"], input[type="text"] { outline: none; }
 
     .bg-black\/10:hover { background-color: rgba(0, 0, 0, 0.18); }
     .bg-black\/20:hover { background-color: rgba(0, 0, 0, 0.24); }
@@ -234,7 +240,9 @@
       .sm\:text-4xl { font-size: 36px; }
     }
 
-    /* Brand & PDF card surfaces */
+    /* ---------------------------------------------------------------------
+       2D. BRAND HEADER, BUTTONS, SWIPE STAGE & MENU CARD SURFACES
+       --------------------------------------------------------------------- */
     .brand-bar {
       background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: #ffffff;
@@ -247,6 +255,24 @@
 
     .brand-btn:hover {
       background-color: var(--primary-dark);
+    }
+
+    /* Swipe-friendly stage so horizontal swipes turn pages while vertical scrolling stays smooth */
+    #pdf-stage {
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    #pdf-stage.swipe-anim-left {
+      transform: translateX(-28px);
+      opacity: 0.72;
+    }
+
+    #pdf-stage.swipe-anim-right {
+      transform: translateX(28px);
+      opacity: 0.72;
     }
 
     .pdf-page {
@@ -298,10 +324,13 @@
 <body>
 
   <!-- ===================================================================== -->
-  <!-- FRONT-END MARKUP (HTML)                                               -->
+  <!-- SECTION 3: FRONT-END HTML MARKUP                                      -->
   <!-- ===================================================================== -->
   <div id="app-root">
-    <!-- Top Bar -->
+
+    <!-- -------------------------------------------------------------------
+         3A. TOP NAVIGATION BAR (Brand Switcher + QR Button)
+         ------------------------------------------------------------------- -->
     <header class="no-print brand-bar sticky top-0 z-30 shadow-md">
       <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -311,6 +340,7 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
+          <!-- Brand Switcher Buttons -->
           <div id="brand-switcher-group" class="inline-flex rounded-xl bg-black/25 p-0.5 border border-white/20">
             <button type="button" id="btn-amfr" onclick="selectBrand('allahMalak')" class="px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer">
               AMFR
@@ -319,6 +349,8 @@
               Continental
             </button>
           </div>
+
+          <!-- QR Modal Trigger Button -->
           <button type="button" id="btn-qr-scan" onclick="openQrModal()" class="px-3 py-1.5 rounded-xl bg-white text-[#2A0808] hover:bg-amber-50 text-xs font-extrabold cursor-pointer">
             QR Code &amp; Scan
           </button>
@@ -326,10 +358,12 @@
       </div>
     </header>
 
-    <!-- Main PDF Menu Container -->
+    <!-- -------------------------------------------------------------------
+         3B. MAIN MENU STAGE & CONTROL TOOLBAR
+         ------------------------------------------------------------------- -->
     <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
 
-      <!-- PDF Page Controls -->
+      <!-- Page Navigation + PDF Upload / Delete Controls -->
       <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div id="pagination-controls" class="flex items-center gap-2 flex-wrap">
           <button type="button" id="btn-prev-page" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
@@ -340,12 +374,15 @@
             Next ›
           </button>
           <button type="button" id="btn-view-all" onclick="toggleShowAll()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
-            Show All 8 Pages
+            Show All Pages
           </button>
+          <span id="swipe-hint" class="text-[11px] font-semibold opacity-70 px-1">
+            Swipe left/right to turn pages
+          </span>
         </div>
 
         <div id="pdf-action-buttons" class="flex items-center gap-2 flex-wrap">
-          <!-- Upload Controls -->
+          <!-- Upload PDF Buttons -->
           <label id="label-upload-amfr" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
             Upload AMFR PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('allahMalak', event)" />
@@ -355,7 +392,7 @@
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('continental', event)" />
           </label>
 
-          <!-- Delete Controls -->
+          <!-- Delete PDF Buttons -->
           <button type="button" id="btn-delete-amfr" onclick="deleteUploadedPdf('allahMalak')" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
             Delete AMFR PDF
           </button>
@@ -365,14 +402,16 @@
         </div>
       </div>
 
-      <!-- PDF Pages Stage -->
+      <!-- Menu Display Stage (Supports Swipe for Both Built-in HTML & Uploaded PDFs) -->
       <div id="pdf-stage" class="flex flex-col items-center justify-center gap-6 w-full">
         <div id="builtin-pages" class="w-full flex flex-col items-center gap-6"></div>
         <div id="uploaded-pages" class="hidden w-full flex flex-col items-center justify-center gap-5"></div>
       </div>
     </main>
 
-    <!-- QR Code & Scan Modal -->
+    <!-- -------------------------------------------------------------------
+         3C. QR CODE GENERATOR & SCANNER MODAL
+         ------------------------------------------------------------------- -->
     <div id="qr-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
       <div class="bg-white text-[#2A0808] rounded-3xl max-w-xl w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
         <div class="flex items-center justify-between border-b border-black/10 pb-2.5">
@@ -384,7 +423,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-          <!-- QR Generator -->
+          <!-- QR Generator Column -->
           <div class="rounded-2xl border border-black/15 p-3.5 bg-stone-50 flex flex-col items-center text-center space-y-2.5">
             <div id="qr-label" class="font-montserrat font-extrabold text-xs">The Continental لاؤنج</div>
             <canvas id="qr-canvas" width="240" height="240" class="rounded-xl border border-black/10 bg-white w-48 h-48"></canvas>
@@ -421,7 +460,7 @@
             </div>
           </div>
 
-          <!-- QR Scanner -->
+          <!-- QR Scanner Column -->
           <div class="rounded-2xl border border-black/15 p-3.5 bg-stone-50 space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold uppercase">Scanner</span>
@@ -460,48 +499,74 @@
       </div>
     </div>
 
-    <!-- Toast -->
+    <!-- -------------------------------------------------------------------
+         3D. NOTIFICATION TOAST BAR
+         ------------------------------------------------------------------- -->
     <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 px-4 py-2 rounded-xl bg-[#1E0707] text-white text-xs font-semibold shadow-lg">
       <span id="toast-text">Done</span>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- APPLICATION SCRIPT (JAVASCRIPT)                                       -->
+  <!-- SECTION 4: APPLICATION JAVASCRIPT                                     -->
   <!-- ===================================================================== -->
   <script id="app-js">
-    // =========================================================================
-    // BACKEND CONFIGURATION — EDIT SETTINGS HERE
-    // =========================================================================
+    /* =======================================================================
+       4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
+       ======================================================================= */
 
-    // 1. OUTPUT MODE:
-    //    - "pdf"  : Shows uploaded/hosted PDF if available (falls back to built-in HTML if no PDF exists).
-    //    - "html" : Always shows the built-in HTML menu cards, ignoring uploaded/hosted PDFs.
+    // 1. OUTPUT DISPLAY MODE:
+    //    - "pdf"  : Shows uploaded/hosted PDF if available (falls back to built-in HTML if none).
+    //    - "html" : Always shows the built-in HTML menu cards, ignoring PDFs.
     const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
 
-    // 2. BUTTON ACCESS / PERMISSION FLAGS:
-    //    Set any option to `true` to REMOVE button permission & hide it from the front end.
-    //    Set to `false` to ALLOW and show the button on the front end.
-    const BACKEND_ACCESS_CONFIG = {
-      disableBrandAmfrButton: false,        // true = hide AMFR brand switch button
-      disableBrandContinentalButton: false, // true = hide Continental brand switch button
-      disableQrScanButton: false,           // true = hide "QR Code & Scan" button & block modal
-      disablePrevPageButton: false,         // true = hide "‹ Prev" button
-      disableNextPageButton: false,         // true = hide "Next ›" button
-      disableShowAllButton: false,          // true = hide "Show All Pages" button
-      disableUploadAmfrButton: false,       // true = hide "Upload AMFR PDF" button
-      disableUploadContinentalButton: false,// true = hide "Upload Continental PDF" button
-      disableDeleteAmfrButton: false,       // true = hide "Delete AMFR PDF" button
-      disableDeleteContinentalButton: false // true = hide "Delete Continental PDF" button
+    // 2. SWIPE CONFIGURATION:
+    //    - enableSwipeNavigation: Set `false` to disable touch/mouse swipe page turning.
+    //    - swipeThresholdPx: Minimum horizontal drag/swipe distance (in pixels) to trigger page change.
+    const SWIPE_CONFIG = {
+      enableSwipeNavigation: true,
+      swipeThresholdPx: 45
     };
 
-    // =========================================================================
+    // 3. BUTTON ACCESS / PERMISSIONS:
+    //    - Set to `true` to REMOVE permission and HIDE that button from the front end.
+    //    - Set to `false` to ALLOW and SHOW that button on the front end.
+    const BACKEND_ACCESS_CONFIG = {
+      disableBrandAmfrButton: false,         // true = hide AMFR switch button
+      disableBrandContinentalButton: false,  // true = hide Continental switch button
+      disableQrScanButton: false,            // true = hide "QR Code & Scan" button
+      disablePrevPageButton: false,          // true = hide "‹ Prev" button
+      disableNextPageButton: false,          // true = hide "Next ›" button
+      disableShowAllButton: false,           // true = hide "Show All Pages" button
+      disableUploadAmfrButton: false,        // true = hide "Upload AMFR PDF" button
+      disableUploadContinentalButton: false, // true = hide "Upload Continental PDF" button
+      disableDeleteAmfrButton: false,        // true = hide "Delete AMFR PDF" button
+      disableDeleteContinentalButton: false  // true = hide "Delete Continental PDF" button
+    };
 
+    // 4. HOSTED & EMBEDDED PDF FILES (Optional):
+    //    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
+    //    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
+    const EMBEDDED_PDFS = {
+      allahMalak: "",
+      continental: ""
+    };
+
+    const HOSTED_PDF_URLS = {
+      allahMalak: "./amfr-menu.pdf",
+      continental: "./continental-menu.pdf"
+    };
+
+
+    /* =======================================================================
+       4B. BRAND DETAILS (NAME, TAGLINE, ADDRESS, PHONE, TAX NOTE)
+       ======================================================================= */
     const BRANDS = {
       continental: {
         short: "Continental",
         name: "The Continental",
         urdu: "لاؤنج",
+        tagline: "Steaks, Burgers, Paninis, Pizzas, Mocktails & Hi-Tea",
         address: "Khawaja Safdar Road, Sialkot Cantt.",
         phone: "0320-6366417",
         tax: "*All Price are Subject to Applicable Govt. Taxes"
@@ -510,258 +575,480 @@
         short: "AMFR",
         name: "ALLAH MALAK",
         urdu: "FAMILY RESTAURANT",
+        tagline: "Desi Karahi, BBQ, Handi, Biryani, Rice, Naan & Family Platters",
         address: "Khawaja Safdar Road, Sialkot Cantt.",
         phone: "0324-4230259",
         tax: "*All Price are Subject to Applicable Govt. Taxes"
       }
     };
 
-    const PAGE_2_SECTIONS = {
-      appetizers: {
-        heading: "Appetizers",
-        items: [
-          ["Jalapeno Rolls (4 Pieces)", "900"],
-          ["Dynamite Chicken", "1050"],
-          ["Dynamite Prawns", "2028"],
-          ["Finger Fish (6 Pieces)", "1310"],
-          ["Chicken Tempura", "890"],
-          ["Crispy Chickn Wings (8 Pieces)", "890", "BBQ, Honey Mustard, Spicy Hot"],
-          ["Chicken Strips", "890"],
-          ["Mozzarella Cheese Stick", "990"],
-          ["(4 Pieces) Fries", "520", "Garlic Mayo, Cheese, BBQ"]
-        ]
-      },
-      soupSalad: {
-        heading: "Soup & Salad",
-        items: [
-          ["Grilled Chicken Salad", "810"],
-          ["Cream of Chicken Soup", "480", "Single Serving"],
-          ["Cream of Mushroom Soup", "480", "Single Serving"],
-          ["Cream of Broccoli Soup", "480", "Single Serving"],
-          ["Creamy Sea Food Chowder Soup", "580", "Single Serving"]
-        ]
-      },
-      pizza: {
-        heading: "Pizza (10inch)",
-        items: [
-          ["Tikka Pizza", "1460"],
-          ["Fajita Pizza", "1460"],
-          ["Supreme Pizza", "1460"],
-          ["Malai Pizza", "1580"],
-          ["Kabab Pizza", "1580"],
-          ["Beef Special Pizza", "1580"]
-        ]
-      }
-    };
 
-    const PAGE_3_SECTIONS = {
-      burgers: {
-        heading: "Burgers",
-        sub: "Served with French Fries and Cole Slaw",
-        items: [
-          ["Beef Burger", "760", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
-          ["Lounge Zinger Burger", "570", "Served with Fries Coleslaw & Tin Pack"],
-          ["Grill Chicken Burger", "700", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
-          ["Lounge Special Beef Burger", "950", "Double Patty"],
-          ["Lounge Special Chicken Burger", "920", "Double Patty"],
-          ["Kids Happy Meal", "900", "Burger + Fries + Nuggets"]
-        ]
-      },
-      panini: {
-        heading: "Panini Sandwiches",
-        items: [
-          ["Chicken Maxicana Sandwich", "800"],
-          ["Chicken Mushroom Sandwich", "800"],
-          ["Club Sandwich", "800"],
-          ["Grill Chicken Sandwich", "800"],
-          ["Pizza Sandwich", "800"],
-          ["Tikka Sandwich", "800"],
-          ["Malai Sandwich", "800"]
-        ]
-      }
-    };
-
-    const PAGE_4_SECTIONS = {
-      chickenSteaks: {
-        heading: "Chicken Steaks",
-        sub: "Served with Sauteed Vegetables & Mashed Potato/Rice",
-        items: [
-          ["Mexican Steak", "1499"],
-          ["Black Pepper Steak", "1499"],
-          ["Jalapeno Steak", "1499"],
-          ["Mushroom Steak", "1499"],
-          ["BBQ Steak", "1499"],
-          ["Tarragon Steak", "1499"],
-          ["Moroccan Steak", "1499"],
-          ["Grilled Chicken (with Caper Sauce)", "1499"],
-          ["Red Dragon Steak", "1499"],
-          ["Spicy Mustard Steak", "1499"]
-        ]
-      },
-      mainCourse: {
-        heading: "Main Course",
-        items: [
-          ["Grilled Stuff Chicken (With Rice)", "1499"],
-          ["Grill Thai with Spicy Red Sauce (With Rice)", "1499"],
-          ["Marco Polo Chicken (With Rice)", "1499"],
-          ["Parmesan Crispy Chicken (With Pasta)", "1499"],
-          ["Swiss Polo Chicken (With Rice)", "1499"],
-          ["Mutton Chops (With Rice)", "1499"]
-        ]
-      },
-      beefSteak: {
-        heading: "Beef Steak",
-        sub: "Served with Sauteed Vegetables & Mashed Potato",
-        items: [
-          ["Beef Fillet Steak (250 gram Beef)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Mexican"],
-          ["Ribeye Beef Steak (with Bone 500gram)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Tarragon and Moroccan"]
-        ]
-      }
-    };
-
-    const PAGE_5_SECTIONS = {
-      pasta: {
-        heading: "Pasta",
-        items: [
-          ["Red Sause Pasta", "1100"],
-          ["Spicy Fettuccine Pasta", "1100"],
-          ["Mushroom Pasta", "1100"],
-          ["Alfredo Pasta", "1100"],
-          ["Beef Bolgnese Pasta (Spaghetti)", "1100"]
-        ]
-      },
-      wraps: {
-        heading: "Wraps",
-        sub: "Served with Fries",
-        items: [
-          ["Malai Wrap", "680"],
-          ["Kabab Wrap", "680"]
-        ]
-      },
-      seafood: {
-        heading: "Seafood Special",
-        items: [
-          ["Fish and Chips", "1730"],
-          ["Fish Steak", "1900"],
-          ["Baked Fish", "1900"],
-          ["Crusted Fish (With Rice)", "1900"]
-        ]
-      },
-      sides: {
-        heading: "Side Orders",
-        items: [
-          ["Mashed Potato", "210"],
-          ["Sauteed Vegetable", "210"],
-          ["Extra Cheese", "210"],
-          ["Sause", "210"],
-          ["Rice", "210"]
-        ]
-      }
-    };
-
-    const PAGE_6_SECTIONS = {
-      mocktails: {
-        heading: "Mocktails",
-        items: [
-          ["Pina Colada", "580"],
-          ["Mint Margarita", "350"],
-          ["Blue Lagoon", "580"],
-          ["Purple Heaven", "525"],
-          ["Lady in Red", "525"],
-          ["Electric Lemonade", "525"],
-          ["Angel Kiss", "525"],
-          ["Lovely Day", "525"],
-          ["Blue Heaven", "525"],
-          ["Apple Mint", "525"],
-          ["Cold Coffee", "525"]
-        ]
-      },
-      desserts: {
-        heading: "Desserts & Chillers",
-        items: [
-          ["Mango Chillers", "630"],
-          ["Mix Berry Peach Chillers", "630"],
-          ["Strawberry Chillers", "630"],
-          ["Molten Lava (with Ice Cream)", "750"],
-          ["Brownie (with Ice Cream)", "750"]
-        ]
-      }
-    };
-
-    const PAGE_7_SECTIONS = {
-      shakes: {
-        heading: "Milky Shakes",
-        items: [
-          ["Mango Shake with ice creem", ""],
-          ["Banana Shake with ice creem", ""],
-          ["Banana Dates", "680"],
-          ["Kit Kat Shake", "680"],
-          ["Cookie & Cream Shake", "680"],
-          ["OMG Shake", "680"],
-          ["Chocolate Shake", "680"],
-          ["Vanilla Shake", "680"],
-          ["CoCo Loco Shake", "680"]
-        ]
-      },
-      beverages: {
-        heading: "Beverages",
-        items: [
-          ["Latte", "400"],
-          ["Cappuccino", "400"],
-          ["Cardamom Tea", "400"],
-          ["Cold Drink", "150"],
-          ["Water Large", "150"],
-          ["Water Small", "75"]
-        ]
-      },
-      hiTea: {
-        heading: "Hi Tea Platter",
-        items: [
-          ["Hi Tea Platter", "Platter"]
-        ]
-      }
-    };
-
-    const PAGES = [
+    /* =======================================================================
+       4C. CONTINENTAL SEPARATE MENU DATA (EDIT CONTINENTAL ITEMS & PRICES)
+       Format: ["Item Name", "Price", "Optional Subtitle / Note"]
+       ======================================================================= */
+    const CONTINENTAL_MENU_PAGES = [
       { page: 1, title: "Cover", kind: "cover" },
-      { page: 2, title: "Appetizers, Soup & Pizza", kind: "menu", num: "1", sections: [PAGE_2_SECTIONS.appetizers, PAGE_2_SECTIONS.soupSalad, PAGE_2_SECTIONS.pizza] },
-      { page: 3, title: "Burgers & Paninis", kind: "menu", num: "2", sections: [PAGE_3_SECTIONS.burgers, PAGE_3_SECTIONS.panini] },
-      { page: 4, title: "Steaks & Main Course", kind: "menu", num: "3", sections: [PAGE_4_SECTIONS.chickenSteaks, PAGE_4_SECTIONS.mainCourse, PAGE_4_SECTIONS.beefSteak] },
-      { page: 5, title: "Pasta, Wraps & Seafood", kind: "menu", num: "4", sections: [PAGE_5_SECTIONS.pasta, PAGE_5_SECTIONS.wraps, PAGE_5_SECTIONS.seafood, PAGE_5_SECTIONS.sides] },
-      { page: 6, title: "Mocktails & Desserts", kind: "menu", num: "5", sections: [PAGE_6_SECTIONS.mocktails, PAGE_6_SECTIONS.desserts] },
-      { page: 7, title: "Shakes & Beverages", kind: "menu", num: "6", sections: [PAGE_7_SECTIONS.shakes, PAGE_7_SECTIONS.beverages, PAGE_7_SECTIONS.hiTea] },
+      {
+        page: 2,
+        title: "Appetizers, Soup & Pizza",
+        kind: "menu",
+        num: "1",
+        sections: [
+          {
+            heading: "Appetizers",
+            items: [
+              ["Jalapeno Rolls (4 Pieces)", "900"],
+              ["Dynamite Chicken", "1050"],
+              ["Dynamite Prawns", "2028"],
+              ["Finger Fish (6 Pieces)", "1310"],
+              ["Chicken Tempura", "890"],
+              ["Crispy Chickn Wings (8 Pieces)", "890", "BBQ, Honey Mustard, Spicy Hot"],
+              ["Chicken Strips", "890"],
+              ["Mozzarella Cheese Stick", "990"],
+              ["(4 Pieces) Fries", "520", "Garlic Mayo, Cheese, BBQ"]
+            ]
+          },
+          {
+            heading: "Soup & Salad",
+            items: [
+              ["Grilled Chicken Salad", "810"],
+              ["Cream of Chicken Soup", "480", "Single Serving"],
+              ["Cream of Mushroom Soup", "480", "Single Serving"],
+              ["Cream of Broccoli Soup", "480", "Single Serving"],
+              ["Creamy Sea Food Chowder Soup", "580", "Single Serving"]
+            ]
+          },
+          {
+            heading: "Pizza (10inch)",
+            items: [
+              ["Tikka Pizza", "1460"],
+              ["Fajita Pizza", "1460"],
+              ["Supreme Pizza", "1460"],
+              ["Malai Pizza", "1580"],
+              ["Kabab Pizza", "1580"],
+              ["Beef Special Pizza", "1580"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 3,
+        title: "Burgers & Paninis",
+        kind: "menu",
+        num: "2",
+        sections: [
+          {
+            heading: "Burgers",
+            sub: "Served with French Fries and Cole Slaw",
+            items: [
+              ["Beef Burger", "760", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
+              ["Lounge Zinger Burger", "570", "Served with Fries Coleslaw & Tin Pack"],
+              ["Grill Chicken Burger", "700", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
+              ["Lounge Special Beef Burger", "950", "Double Patty"],
+              ["Lounge Special Chicken Burger", "920", "Double Patty"],
+              ["Kids Happy Meal", "900", "Burger + Fries + Nuggets"]
+            ]
+          },
+          {
+            heading: "Panini Sandwiches",
+            items: [
+              ["Chicken Maxicana Sandwich", "800"],
+              ["Chicken Mushroom Sandwich", "800"],
+              ["Club Sandwich", "800"],
+              ["Grill Chicken Sandwich", "800"],
+              ["Pizza Sandwich", "800"],
+              ["Tikka Sandwich", "800"],
+              ["Malai Sandwich", "800"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 4,
+        title: "Steaks & Main Course",
+        kind: "menu",
+        num: "3",
+        sections: [
+          {
+            heading: "Chicken Steaks",
+            sub: "Served with Sauteed Vegetables & Mashed Potato/Rice",
+            items: [
+              ["Mexican Steak", "1499"],
+              ["Black Pepper Steak", "1499"],
+              ["Jalapeno Steak", "1499"],
+              ["Mushroom Steak", "1499"],
+              ["BBQ Steak", "1499"],
+              ["Tarragon Steak", "1499"],
+              ["Moroccan Steak", "1499"],
+              ["Grilled Chicken (with Caper Sauce)", "1499"],
+              ["Red Dragon Steak", "1499"],
+              ["Spicy Mustard Steak", "1499"]
+            ]
+          },
+          {
+            heading: "Main Course",
+            items: [
+              ["Grilled Stuff Chicken (With Rice)", "1499"],
+              ["Grill Thai with Spicy Red Sauce (With Rice)", "1499"],
+              ["Marco Polo Chicken (With Rice)", "1499"],
+              ["Parmesan Crispy Chicken (With Pasta)", "1499"],
+              ["Swiss Polo Chicken (With Rice)", "1499"],
+              ["Mutton Chops (With Rice)", "1499"]
+            ]
+          },
+          {
+            heading: "Beef Steak",
+            sub: "Served with Sauteed Vegetables & Mashed Potato",
+            items: [
+              ["Beef Fillet Steak (250 gram Beef)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Mexican"],
+              ["Ribeye Beef Steak (with Bone 500gram)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Tarragon and Moroccan"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 5,
+        title: "Pasta, Wraps & Seafood",
+        kind: "menu",
+        num: "4",
+        sections: [
+          {
+            heading: "Pasta",
+            items: [
+              ["Red Sause Pasta", "1100"],
+              ["Spicy Fettuccine Pasta", "1100"],
+              ["Mushroom Pasta", "1100"],
+              ["Alfredo Pasta", "1100"],
+              ["Beef Bolgnese Pasta (Spaghetti)", "1100"]
+            ]
+          },
+          {
+            heading: "Wraps",
+            sub: "Served with Fries",
+            items: [
+              ["Malai Wrap", "680"],
+              ["Kabab Wrap", "680"]
+            ]
+          },
+          {
+            heading: "Seafood Special",
+            items: [
+              ["Fish and Chips", "1730"],
+              ["Fish Steak", "1900"],
+              ["Baked Fish", "1900"],
+              ["Crusted Fish (With Rice)", "1900"]
+            ]
+          },
+          {
+            heading: "Side Orders",
+            items: [
+              ["Mashed Potato", "210"],
+              ["Sauteed Vegetable", "210"],
+              ["Extra Cheese", "210"],
+              ["Sause", "210"],
+              ["Rice", "210"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 6,
+        title: "Mocktails & Desserts",
+        kind: "menu",
+        num: "5",
+        sections: [
+          {
+            heading: "Mocktails",
+            items: [
+              ["Pina Colada", "580"],
+              ["Mint Margarita", "350"],
+              ["Blue Lagoon", "580"],
+              ["Purple Heaven", "525"],
+              ["Lady in Red", "525"],
+              ["Electric Lemonade", "525"],
+              ["Angel Kiss", "525"],
+              ["Lovely Day", "525"],
+              ["Blue Heaven", "525"],
+              ["Apple Mint", "525"],
+              ["Cold Coffee", "525"]
+            ]
+          },
+          {
+            heading: "Desserts & Chillers",
+            items: [
+              ["Mango Chillers", "630"],
+              ["Mix Berry Peach Chillers", "630"],
+              ["Strawberry Chillers", "630"],
+              ["Molten Lava (with Ice Cream)", "750"],
+              ["Brownie (with Ice Cream)", "750"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 7,
+        title: "Shakes & Beverages",
+        kind: "menu",
+        num: "6",
+        sections: [
+          {
+            heading: "Milky Shakes",
+            items: [
+              ["Mango Shake with ice creem", ""],
+              ["Banana Shake with ice creem", ""],
+              ["Banana Dates", "680"],
+              ["Kit Kat Shake", "680"],
+              ["Cookie & Cream Shake", "680"],
+              ["OMG Shake", "680"],
+              ["Chocolate Shake", "680"],
+              ["Vanilla Shake", "680"],
+              ["CoCo Loco Shake", "680"]
+            ]
+          },
+          {
+            heading: "Beverages",
+            items: [
+              ["Latte", "400"],
+              ["Cappuccino", "400"],
+              ["Cardamom Tea", "400"],
+              ["Cold Drink", "150"],
+              ["Water Large", "150"],
+              ["Water Small", "75"]
+            ]
+          },
+          {
+            heading: "Hi Tea Platter",
+            items: [
+              ["Hi Tea Platter", "Platter"]
+            ]
+          }
+        ]
+      },
       { page: 8, title: "Back Cover", kind: "back" }
     ];
 
+
+    /* =======================================================================
+       4D. AMFR (ALLAH MALAK FAMILY RESTAURANT) SEPARATE MENU DATA
+       Edit AMFR categories, items, and prices independently here!
+       Format: ["Item Name", "Price", "Optional Subtitle / Note"]
+       ======================================================================= */
+    const AMFR_MENU_PAGES = [
+      { page: 1, title: "Cover", kind: "cover" },
+      {
+        page: 2,
+        title: "Starters, Soups & Salads",
+        kind: "menu",
+        num: "1",
+        sections: [
+          {
+            heading: "AMFR Starters",
+            items: [
+              ["Chicken Pakora (12 Pieces)", "750"],
+              ["Fish Pakora (Seasonal)", "1250"],
+              ["Crispy Finger Fish (6 Pieces)", "1290"],
+              ["Chicken Samosa (4 Pieces)", "420"],
+              ["Masala Fries", "450", "Chatpata Special Spice"],
+              ["Dahi Bhallay", "380"]
+            ]
+          },
+          {
+            heading: "Traditional Soups & Salads",
+            items: [
+              ["Chicken Corn Soup", "450", "Single Bowl / Family Bowl Rs. 1150"],
+              ["Hot & Sour Soup", "480", "Single Bowl / Family Bowl Rs. 1200"],
+              ["Fresh Green Salad", "220"],
+              ["Kachumar Salad", "250"],
+              ["Russian Salad", "520"],
+              ["Mint Raita / Zeera Raita", "180"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 3,
+        title: "Chicken & Mutton Karahi",
+        kind: "menu",
+        num: "2",
+        sections: [
+          {
+            heading: "Chicken Karahi Special",
+            sub: "Prepared Fresh in Desi Ghee / Cooking Oil (Half / Full)",
+            items: [
+              ["AMFR Special Chicken Karahi", "1350", "Half / Full Rs. 2450"],
+              ["Chicken Makhni Karahi", "1450", "Half / Full Rs. 2650"],
+              ["Chicken White Karahi", "1450", "Half / Full Rs. 2650"],
+              ["Chicken Achari Karahi", "1380", "Half / Full Rs. 2500"],
+              ["Chicken Shinwari Karahi", "1400", "Half / Full Rs. 2550"],
+              ["Chicken Peshawari Karahi", "1380", "Half / Full Rs. 2500"]
+            ]
+          },
+          {
+            heading: "Mutton Karahi Special",
+            sub: "Fresh Tender Mutton (Half / Full)",
+            items: [
+              ["AMFR Special Mutton Karahi", "2350", "Half / Full Rs. 4450"],
+              ["Mutton Shinwari Karahi", "2450", "Half / Full Rs. 4600"],
+              ["Mutton White Karahi", "2500", "Half / Full Rs. 4700"],
+              ["Mutton Makhni Karahi", "2500", "Half / Full Rs. 4700"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 4,
+        title: "Boneless Handi & Desi Curries",
+        kind: "menu",
+        num: "3",
+        sections: [
+          {
+            heading: "Boneless Chicken Handi",
+            sub: "Served Hot in Clay Handi",
+            items: [
+              ["AMFR Special Reshmi Handi", "1580"],
+              ["Chicken Makhni Handi", "1550"],
+              ["Chicken Malai Boti Handi", "1620"],
+              ["Chicken Jalfrezi", "1350"],
+              ["Chicken Shashlik with Rice", "1420"],
+              ["Chicken Ginger", "1380"]
+            ]
+          },
+          {
+            heading: "Desi Specialties",
+            items: [
+              ["Mutton Kunna (Special)", "2450"],
+              ["Mutton Qorma", "2250"],
+              ["Chicken Qorma", "1290"],
+              ["Dal Mash Fry (Desi Ghee)", "650"],
+              ["Dal Chana Fry", "580"],
+              ["Mix Vegetable Bhujia", "550"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 5,
+        title: "Live BBQ & Family Platters",
+        kind: "menu",
+        num: "4",
+        sections: [
+          {
+            heading: "Charcoal BBQ",
+            items: [
+              ["Chicken Tikka Piece (Leg / Chest)", "480"],
+              ["Chicken Malai Boti (12 Pieces)", "1150"],
+              ["Chicken Tikka Boti (12 Pieces)", "1050"],
+              ["Chicken Reshmi Kabab (4 Seekh)", "980"],
+              ["Beef Seekh Kabab (4 Seekh)", "1050"],
+              ["Mutton Chops BBQ (6 Pieces)", "1950"],
+              ["Grilled Fish Tikka (Seasonal)", "1650"]
+            ]
+          },
+          {
+            heading: "AMFR Family BBQ Platters",
+            items: [
+              ["AMFR Mini Platter (Serves 2-3)", "2650", "Tikka, Malai Boti, Seekh Kabab, 2 Naan & Raita"],
+              ["AMFR Royal Family Platter (Serves 5-6)", "5200", "Full BBQ Assortment, Chicken Karahi, Biryani & Naan"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 6,
+        title: "Biryani, Pulao & Tandoor",
+        kind: "menu",
+        num: "5",
+        sections: [
+          {
+            heading: "Rice, Biryani & Pulao",
+            items: [
+              ["AMFR Special Chicken Biryani", "650", "Served with Raita & Salad"],
+              ["Mutton Pulao", "1150", "Traditional Yakhni Pulao"],
+              ["Chicken Egg Fried Rice", "780"],
+              ["Chicken Manchurian with Rice", "1290"],
+              ["Plain Steamed Basmati Rice", "420"]
+            ]
+          },
+          {
+            heading: "Live Tandoor (Naan & Roti)",
+            items: [
+              ["Roghni Naan", "120"],
+              ["Garlic Naan", "140"],
+              ["Kalonji Naan", "130"],
+              ["Cheese Naan", "350"],
+              ["Chicken Qeema Naan", "420"],
+              ["Khamiri Roti / Sada Roti", "50"]
+            ]
+          }
+        ]
+      },
+      {
+        page: 7,
+        title: "Desserts, Lassi & Beverages",
+        kind: "menu",
+        num: "6",
+        sections: [
+          {
+            heading: "Traditional Desserts",
+            items: [
+              ["Shahi Kheer (Special)", "380"],
+              ["Hot Gulab Jamun (2 Pieces)", "260"],
+              ["Gajar Halwa (Seasonal)", "450"],
+              ["Kulfi Falooda", "420"]
+            ]
+          },
+          {
+            heading: "Lassi & Beverages",
+            items: [
+              ["Sweet / Salted Punjabi Lassi", "320"],
+              ["Mango Lassi", "380"],
+              ["Fresh Mint Margarita", "340"],
+              ["Peshawari Kehwa (Green Tea)", "160"],
+              ["Doodh Patti Chai", "200"],
+              ["Soft Drink (Reg / 1.5 Ltr)", "140"],
+              ["Mineral Water (Small / Large)", "75"]
+            ]
+          }
+        ]
+      },
+      { page: 8, title: "Back Cover", kind: "back" }
+    ];
+
+    // Maps each brand key to its own separate menu pages
+    const BRAND_MENUS = {
+      continental: CONTINENTAL_MENU_PAGES,
+      allahMalak: AMFR_MENU_PAGES
+    };
+
+
+    /* =======================================================================
+       4E. APPLICATION STATE & INDEXEDDB PDF STORAGE ENGINE
+       ======================================================================= */
     const PDF_DB_NAME = "MenuPdfStoreDB";
     const PDF_DB_STORE = "pdfs";
-
-    // Tier 1: Optional embedded Base64 Data URLs ("data:application/pdf;base64,...")
-    const EMBEDDED_PDFS = {
-      allahMalak: "",
-      continental: ""
-    };
-
-    // Tier 2: Hosted PDF files placed alongside index.html on GitHub Pages / web hosting
-    const HOSTED_PDF_URLS = {
-      allahMalak: "./amfr-menu.pdf",
-      continental: "./continental-menu.pdf"
-    };
 
     let brandKey = "continental";
     let currentPage = 1;
     let showAll = false;
     let customUrl = "";
+
     const uploadedPdfs = {
       allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" },
       continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" }
     };
+
     const deletedBrands = {
       allahMalak: false,
       continental: false
     };
+
     let stream = null;
     let raf = null;
+
+    function getActiveMenuPages(key = brandKey) {
+      return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES;
+    }
 
     function openPdfDb() {
       return new Promise((resolve, reject) => {
@@ -954,7 +1241,10 @@
       }
     }
 
-    // Enforces backend button permissions: if flag is `true`, button is hidden and disabled.
+
+    /* =======================================================================
+       4F. BACKEND ACCESS PERMISSION ENFORCEMENT
+       ======================================================================= */
     function isButtonDisabled(flagName) {
       return Boolean(
         typeof BACKEND_ACCESS_CONFIG !== "undefined" &&
@@ -985,14 +1275,12 @@
         if ("disabled" in el) {
           el.disabled = disabled;
         }
-        // Disable nested file inputs inside upload labels when permission is removed
         const nestedInput = el.querySelector("input");
         if (nestedInput) {
           nestedInput.disabled = disabled;
         }
       });
 
-      // Hide brand switcher wrapper if both brand buttons are disabled
       const brandGroup = document.getElementById("brand-switcher-group");
       if (brandGroup) {
         const bothBrandsHidden =
@@ -1001,7 +1289,6 @@
         brandGroup.classList.toggle("hidden", bothBrandsHidden);
       }
 
-      // Hide PDF action buttons wrapper if all 4 upload/delete buttons are disabled
       const pdfActionGroup = document.getElementById("pdf-action-buttons");
       if (pdfActionGroup) {
         const allActionsHidden =
@@ -1012,12 +1299,15 @@
         pdfActionGroup.classList.toggle("hidden", allActionsHidden);
       }
 
-      // Force close QR modal if QR button permission was removed
       if (isButtonDisabled("disableQrScanButton")) {
         closeQrModal();
       }
     }
 
+
+    /* =======================================================================
+       4G. BRAND SWITCHING & MENU PAGE RENDERING
+       ======================================================================= */
     function esc(s) {
       return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
@@ -1037,10 +1327,11 @@
       if (nextKey === "continental" && isButtonDisabled("disableBrandContinentalButton")) return;
       if (!BRANDS[nextKey]) return;
       brandKey = nextKey;
+      currentPage = 1;
       showAll = false;
       applyBrand();
       renderQr();
-      toast(`Switched to ${BRANDS[brandKey].short}`);
+      toast(`Switched to ${BRANDS[brandKey].short} Menu`);
     }
 
     function applyBrand() {
@@ -1083,7 +1374,7 @@
       return hasUploadedPdf(key);
     }
 
-    function renderPageCard(p, b) {
+    function renderPageCard(p, b, totalPagesCount) {
       if (p.kind === "cover") {
         return `
           <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">
@@ -1091,7 +1382,7 @@
             <div class="my-auto space-y-2">
               <h1 class="font-montserrat font-black text-3xl sm:text-4xl" style="color:var(--primary)">${esc(b.name)}</h1>
               <div class="font-urdu text-2xl font-bold" style="color:var(--accent)">${esc(b.urdu)}</div>
-              <p class="font-cormorant italic text-lg font-semibold opacity-85">Steaks, Burgers, Paninis, Pizzas, Mocktails &amp; Hi-Tea</p>
+              <p class="font-cormorant italic text-lg font-semibold opacity-85">${esc(b.tagline)}</p>
             </div>
             <div class="text-xs space-y-1 opacity-85">
               <div>${esc(b.address)}</div>
@@ -1112,7 +1403,7 @@
               <p class="text-xs font-bold">Phone: ${esc(b.phone)}</p>
               <p class="text-[11px] font-semibold pt-2 border-t border-black/10">${esc(b.tax)}</p>
             </div>
-            <div class="text-[11px] opacity-70">Page 8 of 8</div>
+            <div class="text-[11px] opacity-70">Page ${totalPagesCount} of ${totalPagesCount}</div>
           </article>
         `;
       }
@@ -1160,9 +1451,10 @@
 
     function renderBuiltInPages() {
       const b = BRANDS[brandKey];
+      const activePages = getActiveMenuPages(brandKey);
       const box = document.getElementById("builtin-pages");
       if (!box) return;
-      box.innerHTML = PAGES.map((p) => renderPageCard(p, b)).join("");
+      box.innerHTML = activePages.map((p) => renderPageCard(p, b, activePages.length)).join("");
       updatePageVisibility();
       renderPageButtons();
     }
@@ -1189,22 +1481,27 @@
         return;
       }
 
+      const activePages = getActiveMenuPages(brandKey);
+      const totalHtmlPages = activePages.length;
+      currentPage = Math.max(1, Math.min(totalHtmlPages, currentPage));
+
       const cards = document.querySelectorAll("#builtin-pages .pdf-page");
       cards.forEach((el, idx) => {
         el.classList.toggle("hidden", !showAll && idx !== currentPage - 1);
       });
       if (pageTextEl) {
-        pageTextEl.textContent = showAll ? "All 8 Pages" : `Page ${currentPage} / 8`;
+        pageTextEl.textContent = showAll ? `All ${totalHtmlPages} Pages` : `Page ${currentPage} / ${totalHtmlPages}`;
       }
       if (viewAllBtn) {
-        viewAllBtn.textContent = showAll ? "Single Page" : "Show All 8 Pages";
+        viewAllBtn.textContent = showAll ? "Single Page" : `Show All ${totalHtmlPages} Pages`;
       }
     }
 
     function renderPageButtons() {
       const bar = document.getElementById("page-buttons");
       if (!bar) return;
-      bar.innerHTML = PAGES.filter((p) => p.page !== 1 && p.page !== 2).map((p) => {
+      const activePages = getActiveMenuPages(brandKey);
+      bar.innerHTML = activePages.filter((p) => p.page !== 1 && p.page !== 2).map((p) => {
         const active = !showAll && p.page === currentPage;
         return `<button type="button" onclick="goPage(${p.page})" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${active ? "brand-btn" : "bg-white/80 hover:bg-white border border-black/10"}">${p.page}. ${esc(p.title)}</button>`;
       }).join("");
@@ -1220,7 +1517,8 @@
         renderPdfToStage(brandKey, cur);
         return;
       }
-      currentPage = Math.max(1, Math.min(8, n));
+      const totalHtmlPages = getActiveMenuPages(brandKey).length;
+      currentPage = Math.max(1, Math.min(totalHtmlPages, n));
       updatePageVisibility();
       renderPageButtons();
     }
@@ -1255,6 +1553,109 @@
       renderPageButtons();
     }
 
+
+    /* =======================================================================
+       4H. TOUCH & POINTER SWIPE NAVIGATION (FOR PDF & HTML MENU PAGES)
+       ======================================================================= */
+    function animateSwipeStage(direction) {
+      const stage = document.getElementById("pdf-stage");
+      if (!stage) return;
+      stage.classList.remove("swipe-anim-left", "swipe-anim-right");
+      // Force reflow so rapid consecutive swipes re-trigger cleanly
+      void stage.offsetWidth;
+      stage.classList.add(direction > 0 ? "swipe-anim-left" : "swipe-anim-right");
+      clearTimeout(window._swipeAnimTimer);
+      window._swipeAnimTimer = setTimeout(() => {
+        stage.classList.remove("swipe-anim-left", "swipe-anim-right");
+      }, 200);
+    }
+
+    function handleSwipeDirection(deltaX) {
+      if (typeof SWIPE_CONFIG !== "undefined" && SWIPE_CONFIG && SWIPE_CONFIG.enableSwipeNavigation === false) {
+        return;
+      }
+      const threshold = (typeof SWIPE_CONFIG !== "undefined" && SWIPE_CONFIG && Number(SWIPE_CONFIG.swipeThresholdPx)) || 45;
+      if (Math.abs(deltaX) < threshold) return;
+
+      // Swipe left (deltaX < 0) -> Next page (+1)
+      // Swipe right (deltaX > 0) -> Previous page (-1)
+      const step = deltaX < 0 ? 1 : -1;
+
+      if (step < 0 && isButtonDisabled("disablePrevPageButton")) return;
+      if (step > 0 && isButtonDisabled("disableNextPageButton")) return;
+
+      animateSwipeStage(step);
+      changePage(step);
+    }
+
+    function bindSwipeNavigation() {
+      const stage = document.getElementById("pdf-stage");
+      if (!stage || stage.dataset.swipeBound === "1") return;
+      stage.dataset.swipeBound = "1";
+
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+      let pointerId = null;
+
+      // Touch events (mobile / tablet)
+      stage.addEventListener("touchstart", (e) => {
+        if (!e.touches || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      stage.addEventListener("touchend", (e) => {
+        if (!tracking || !e.changedTouches || !e.changedTouches.length) {
+          tracking = false;
+          return;
+        }
+        const endX = e.changedTouches[0].clientX;
+        const endY = e.changedTouches[0].clientY;
+        tracking = false;
+
+        const dx = endX - startX;
+        const dy = endY - startY;
+        // Ignore mostly vertical scrolling gestures
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          handleSwipeDirection(dx);
+        }
+      }, { passive: true });
+
+      // Mouse pointer drag-swipe (desktop)
+      stage.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "mouse" || e.button !== 0) return;
+        startX = e.clientX;
+        startY = e.clientY;
+        pointerId = e.pointerId;
+        tracking = true;
+      });
+
+      stage.addEventListener("pointerup", (e) => {
+        if (!tracking || e.pointerType !== "mouse" || e.pointerId !== pointerId) return;
+        const endX = e.clientX;
+        const endY = e.clientY;
+        tracking = false;
+        pointerId = null;
+
+        const dx = endX - startX;
+        const dy = endY - startY;
+        if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+          handleSwipeDirection(dx);
+        }
+      });
+
+      stage.addEventListener("pointercancel", () => {
+        tracking = false;
+        pointerId = null;
+      });
+    }
+
+
+    /* =======================================================================
+       4I. PDF.JS RENDERING, UPLOAD & DELETE HANDLERS
+       ======================================================================= */
     async function getPdfBytes(pdfData) {
       if (pdfData.bytes && pdfData.bytes.byteLength > 0) {
         return pdfData.bytes.slice(0);
@@ -1469,6 +1870,10 @@
       );
     }
 
+
+    /* =======================================================================
+       4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
+       ======================================================================= */
     function normalizeLink(raw) {
       const cleaned = String(raw || "").trim();
       if (!cleaned) return "";
@@ -1670,6 +2075,10 @@
       toast("Showing Menu");
     }
 
+
+    /* =======================================================================
+       4K. EVENT BINDING & APP INITIALIZATION
+       ======================================================================= */
     function bindUiControls() {
       const btnAmfr = document.getElementById("btn-amfr");
       const btnCont = document.getElementById("btn-continental");
@@ -1705,6 +2114,7 @@
     window.simulateScanOpenPdf = simulateScanOpenPdf;
 
     bindUiControls();
+    bindSwipeNavigation();
     applyBrand();
     loadSavedPdfsFromStorage().finally(() => {
       applyBrand();
