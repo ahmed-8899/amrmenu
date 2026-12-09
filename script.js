@@ -1,0 +1,1566 @@
+/* =======================================================================
+   4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
+   ======================================================================= */
+
+// 1. OUTPUT DISPLAY MODE:
+//    - "pdf"  : Shows uploaded/hosted PDF if available (falls back to built-in HTML if none).
+//    - "html" : Always shows the built-in HTML menu cards, ignoring PDFs.
+const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
+
+// 2. BUTTON ACCESS / PERMISSIONS:
+//    - Set to `true` to REMOVE permission and HIDE that button from the front end.
+//    - Set to `false` to ALLOW and SHOW that button on the front end.
+const BACKEND_ACCESS_CONFIG = {
+  disableBrandAmfrButton: false,         // true = hide AMFR switch button
+  disableBrandContinentalButton: false,  // true = hide Continental switch button
+  disableQrScanButton: false,            // true = hide "QR Code & Scan" button
+  disablePrevPageButton: false,          // true = hide "‹ Prev" button
+  disableNextPageButton: false,          // true = hide "Next ›" button
+  disableShowAllButton: false,           // true = hide "Show All Pages" button
+  disableUploadAmfrButton: false,        // true = hide "Upload AMFR PDF" button
+  disableUploadContinentalButton: false, // true = hide "Upload Continental PDF" button
+  disableDeleteAmfrButton: false,        // true = hide "Delete AMFR PDF" button
+  disableDeleteContinentalButton: false  // true = hide "Delete Continental PDF" button
+};
+
+// 4. HOSTED & EMBEDDED PDF FILES (Optional):
+//    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
+//    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
+const EMBEDDED_PDFS = {
+  allahMalak: "",
+  continental: ""
+};
+
+const HOSTED_PDF_URLS = {
+  allahMalak: "./amfr-menu.pdf",
+  continental: "./continental-menu.pdf"
+};
+
+
+/* =======================================================================
+   4B. BRAND DETAILS (NAME, TAGLINE, ADDRESS, PHONE, TAX NOTE)
+   ======================================================================= */
+const BRANDS = {
+  continental: {
+    short: "Continental",
+    name: "The Continental",
+    urdu: "لاؤنج",
+    tagline: "Steaks, Burgers, Paninis, Pizzas, Mocktails & Hi-Tea",
+    address: "Khawaja Safdar Road, Sialkot Cantt.",
+    phone: "0320-6366417",
+    tax: "*All Price are Subject to Applicable Govt. Taxes"
+  },
+  allahMalak: {
+    short: "AMFR",
+    name: "ALLAH MALAK",
+    urdu: "FAMILY RESTAURANT",
+    tagline: "Desi Karahi, BBQ, Handi, Biryani, Rice, Naan & Family Platters",
+    address: "Khawaja Safdar Road, Sialkot Cantt.",
+    phone: "0324-4230259",
+    tax: "*All Price are Subject to Applicable Govt. Taxes"
+  }
+};
+
+
+/* =======================================================================
+   4C. CONTINENTAL SEPARATE MENU DATA (EDIT CONTINENTAL ITEMS & PRICES)
+   Format: ["Item Name", "Price", "Optional Subtitle / Note"]
+   ======================================================================= */
+const CONTINENTAL_MENU_PAGES = [
+  { page: 1, title: "Cover", kind: "cover" },
+  {
+    page: 2,
+    title: "Appetizers, Soup & Pizza",
+    kind: "menu",
+    num: "1",
+    sections: [
+      {
+        heading: "Appetizers",
+        items: [
+          ["Jalapeno Rolls (4 Pieces)", "900"],
+          ["Dynamite Chicken", "1050"],
+          ["Dynamite Prawns", "2028"],
+          ["Finger Fish (6 Pieces)", "1310"],
+          ["Chicken Tempura", "890"],
+          ["Crispy Chickn Wings (8 Pieces)", "890", "BBQ, Honey Mustard, Spicy Hot"],
+          ["Chicken Strips", "890"],
+          ["Mozzarella Cheese Stick", "990"],
+          ["(4 Pieces) Fries", "520", "Garlic Mayo, Cheese, BBQ"]
+        ]
+      },
+      {
+        heading: "Soup & Salad",
+        items: [
+          ["Grilled Chicken Salad", "810"],
+          ["Cream of Chicken Soup", "480", "Single Serving"],
+          ["Cream of Mushroom Soup", "480", "Single Serving"],
+          ["Cream of Broccoli Soup", "480", "Single Serving"],
+          ["Creamy Sea Food Chowder Soup", "580", "Single Serving"]
+        ]
+      },
+      {
+        heading: "Pizza (10inch)",
+        items: [
+          ["Tikka Pizza", "1460"],
+          ["Fajita Pizza", "1460"],
+          ["Supreme Pizza", "1460"],
+          ["Malai Pizza", "1580"],
+          ["Kabab Pizza", "1580"],
+          ["Beef Special Pizza", "1580"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 3,
+    title: "Burgers & Paninis",
+    kind: "menu",
+    num: "2",
+    sections: [
+      {
+        heading: "Burgers",
+        sub: "Served with French Fries and Cole Slaw",
+        items: [
+          ["Beef Burger", "760", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
+          ["Lounge Zinger Burger", "570", "Served with Fries Coleslaw & Tin Pack"],
+          ["Grill Chicken Burger", "700", "Mexican, BBQ, Spicy Jerk, Jalapeno, Royal Mushroom"],
+          ["Lounge Special Beef Burger", "950", "Double Patty"],
+          ["Lounge Special Chicken Burger", "920", "Double Patty"],
+          ["Kids Happy Meal", "900", "Burger + Fries + Nuggets"]
+        ]
+      },
+      {
+        heading: "Panini Sandwiches",
+        items: [
+          ["Chicken Maxicana Sandwich", "800"],
+          ["Chicken Mushroom Sandwich", "800"],
+          ["Club Sandwich", "800"],
+          ["Grill Chicken Sandwich", "800"],
+          ["Pizza Sandwich", "800"],
+          ["Tikka Sandwich", "800"],
+          ["Malai Sandwich", "800"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 4,
+    title: "Steaks & Main Course",
+    kind: "menu",
+    num: "3",
+    sections: [
+      {
+        heading: "Chicken Steaks",
+        sub: "Served with Sauteed Vegetables & Mashed Potato/Rice",
+        items: [
+          ["Mexican Steak", "1499"],
+          ["Black Pepper Steak", "1499"],
+          ["Jalapeno Steak", "1499"],
+          ["Mushroom Steak", "1499"],
+          ["BBQ Steak", "1499"],
+          ["Tarragon Steak", "1499"],
+          ["Moroccan Steak", "1499"],
+          ["Grilled Chicken (with Caper Sauce)", "1499"],
+          ["Red Dragon Steak", "1499"],
+          ["Spicy Mustard Steak", "1499"]
+        ]
+      },
+      {
+        heading: "Main Course",
+        items: [
+          ["Grilled Stuff Chicken (With Rice)", "1499"],
+          ["Grill Thai with Spicy Red Sauce (With Rice)", "1499"],
+          ["Marco Polo Chicken (With Rice)", "1499"],
+          ["Parmesan Crispy Chicken (With Pasta)", "1499"],
+          ["Swiss Polo Chicken (With Rice)", "1499"],
+          ["Mutton Chops (With Rice)", "1499"]
+        ]
+      },
+      {
+        heading: "Beef Steak",
+        sub: "Served with Sauteed Vegetables & Mashed Potato",
+        items: [
+          ["Beef Fillet Steak (250 gram Beef)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Mexican"],
+          ["Ribeye Beef Steak (with Bone 500gram)", "2450", "BBQ, Mushroom, Black Pepper, Jalapeno, Tarragon and Moroccan"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 5,
+    title: "Pasta, Wraps & Seafood",
+    kind: "menu",
+    num: "4",
+    sections: [
+      {
+        heading: "Pasta",
+        items: [
+          ["Red Sause Pasta", "1100"],
+          ["Spicy Fettuccine Pasta", "1100"],
+          ["Mushroom Pasta", "1100"],
+          ["Alfredo Pasta", "1100"],
+          ["Beef Bolgnese Pasta (Spaghetti)", "1100"]
+        ]
+      },
+      {
+        heading: "Wraps",
+        sub: "Served with Fries",
+        items: [
+          ["Malai Wrap", "680"],
+          ["Kabab Wrap", "680"]
+        ]
+      },
+      {
+        heading: "Seafood Special",
+        items: [
+          ["Fish and Chips", "1730"],
+          ["Fish Steak", "1900"],
+          ["Baked Fish", "1900"],
+          ["Crusted Fish (With Rice)", "1900"]
+        ]
+      },
+      {
+        heading: "Side Orders",
+        items: [
+          ["Mashed Potato", "210"],
+          ["Sauteed Vegetable", "210"],
+          ["Extra Cheese", "210"],
+          ["Sause", "210"],
+          ["Rice", "210"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 6,
+    title: "Mocktails & Desserts",
+    kind: "menu",
+    num: "5",
+    sections: [
+      {
+        heading: "Mocktails",
+        items: [
+          ["Pina Colada", "580"],
+          ["Mint Margarita", "350"],
+          ["Blue Lagoon", "580"],
+          ["Purple Heaven", "525"],
+          ["Lady in Red", "525"],
+          ["Electric Lemonade", "525"],
+          ["Angel Kiss", "525"],
+          ["Lovely Day", "525"],
+          ["Blue Heaven", "525"],
+          ["Apple Mint", "525"],
+          ["Cold Coffee", "525"]
+        ]
+      },
+      {
+        heading: "Desserts & Chillers",
+        items: [
+          ["Mango Chillers", "630"],
+          ["Mix Berry Peach Chillers", "630"],
+          ["Strawberry Chillers", "630"],
+          ["Molten Lava (with Ice Cream)", "750"],
+          ["Brownie (with Ice Cream)", "750"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 7,
+    title: "Shakes & Beverages",
+    kind: "menu",
+    num: "6",
+    sections: [
+      {
+        heading: "Milky Shakes",
+        items: [
+          ["Mango Shake with ice creem", ""],
+          ["Banana Shake with ice creem", ""],
+          ["Banana Dates", "680"],
+          ["Kit Kat Shake", "680"],
+          ["Cookie & Cream Shake", "680"],
+          ["OMG Shake", "680"],
+          ["Chocolate Shake", "680"],
+          ["Vanilla Shake", "680"],
+          ["CoCo Loco Shake", "680"]
+        ]
+      },
+      {
+        heading: "Beverages",
+        items: [
+          ["Latte", "400"],
+          ["Cappuccino", "400"],
+          ["Cardamom Tea", "400"],
+          ["Cold Drink", "150"],
+          ["Water Large", "150"],
+          ["Water Small", "75"]
+        ]
+      },
+      {
+        heading: "Hi Tea Platter",
+        items: [
+          ["Hi Tea Platter", "Platter"]
+        ]
+      }
+    ]
+  },
+  { page: 8, title: "Back Cover", kind: "back" }
+];
+
+
+/* =======================================================================
+   4D. AMFR (ALLAH MALAK FAMILY RESTAURANT) SEPARATE MENU DATA
+   Edit AMFR categories, items, and prices independently here!
+   Format: ["Item Name", "Price", "Optional Subtitle / Note"]
+   ======================================================================= */
+const AMFR_MENU_PAGES = [
+  { page: 1, title: "Cover", kind: "cover" },
+  {
+    page: 2,
+    title: "Starters, Soups & Salads",
+    kind: "menu",
+    num: "1",
+    sections: [
+      {
+        heading: "AMFR Starters",
+        items: [
+          ["Chicken Pakora (12 Pieces)", "750"],
+          ["Fish Pakora (Seasonal)", "1250"],
+          ["Crispy Finger Fish (6 Pieces)", "1290"],
+          ["Chicken Samosa (4 Pieces)", "420"],
+          ["Masala Fries", "450", "Chatpata Special Spice"],
+          ["Dahi Bhallay", "380"]
+        ]
+      },
+      {
+        heading: "Traditional Soups & Salads",
+        items: [
+          ["Chicken Corn Soup", "450", "Single Bowl / Family Bowl Rs. 1150"],
+          ["Hot & Sour Soup", "480", "Single Bowl / Family Bowl Rs. 1200"],
+          ["Fresh Green Salad", "220"],
+          ["Kachumar Salad", "250"],
+          ["Russian Salad", "520"],
+          ["Mint Raita / Zeera Raita", "180"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 3,
+    title: "Chicken & Mutton Karahi",
+    kind: "menu",
+    num: "2",
+    sections: [
+      {
+        heading: "Chicken Karahi Special",
+        sub: "Prepared Fresh in Desi Ghee / Cooking Oil (Half / Full)",
+        items: [
+          ["AMFR Special Chicken Karahi", "1350", "Half / Full Rs. 2450"],
+          ["Chicken Makhni Karahi", "1450", "Half / Full Rs. 2650"],
+          ["Chicken White Karahi", "1450", "Half / Full Rs. 2650"],
+          ["Chicken Achari Karahi", "1380", "Half / Full Rs. 2500"],
+          ["Chicken Shinwari Karahi", "1400", "Half / Full Rs. 2550"],
+          ["Chicken Peshawari Karahi", "1380", "Half / Full Rs. 2500"]
+        ]
+      },
+      {
+        heading: "Mutton Karahi Special",
+        sub: "Fresh Tender Mutton (Half / Full)",
+        items: [
+          ["AMFR Special Mutton Karahi", "2350", "Half / Full Rs. 4450"],
+          ["Mutton Shinwari Karahi", "2450", "Half / Full Rs. 4600"],
+          ["Mutton White Karahi", "2500", "Half / Full Rs. 4700"],
+          ["Mutton Makhni Karahi", "2500", "Half / Full Rs. 4700"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 4,
+    title: "Boneless Handi & Desi Curries",
+    kind: "menu",
+    num: "3",
+    sections: [
+      {
+        heading: "Boneless Chicken Handi",
+        sub: "Served Hot in Clay Handi",
+        items: [
+          ["AMFR Special Reshmi Handi", "1580"],
+          ["Chicken Makhni Handi", "1550"],
+          ["Chicken Malai Boti Handi", "1620"],
+          ["Chicken Jalfrezi", "1350"],
+          ["Chicken Shashlik with Rice", "1420"],
+          ["Chicken Ginger", "1380"]
+        ]
+      },
+      {
+        heading: "Desi Specialties",
+        items: [
+          ["Mutton Kunna (Special)", "2450"],
+          ["Mutton Qorma", "2250"],
+          ["Chicken Qorma", "1290"],
+          ["Dal Mash Fry (Desi Ghee)", "650"],
+          ["Dal Chana Fry", "580"],
+          ["Mix Vegetable Bhujia", "550"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 5,
+    title: "Live BBQ & Family Platters",
+    kind: "menu",
+    num: "4",
+    sections: [
+      {
+        heading: "Charcoal BBQ",
+        items: [
+          ["Chicken Tikka Piece (Leg / Chest)", "480"],
+          ["Chicken Malai Boti (12 Pieces)", "1150"],
+          ["Chicken Tikka Boti (12 Pieces)", "1050"],
+          ["Chicken Reshmi Kabab (4 Seekh)", "980"],
+          ["Beef Seekh Kabab (4 Seekh)", "1050"],
+          ["Mutton Chops BBQ (6 Pieces)", "1950"],
+          ["Grilled Fish Tikka (Seasonal)", "1650"]
+        ]
+      },
+      {
+        heading: "AMFR Family BBQ Platters",
+        items: [
+          ["AMFR Mini Platter (Serves 2-3)", "2650", "Tikka, Malai Boti, Seekh Kabab, 2 Naan & Raita"],
+          ["AMFR Royal Family Platter (Serves 5-6)", "5200", "Full BBQ Assortment, Chicken Karahi, Biryani & Naan"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 6,
+    title: "Biryani, Pulao & Tandoor",
+    kind: "menu",
+    num: "5",
+    sections: [
+      {
+        heading: "Rice, Biryani & Pulao",
+        items: [
+          ["AMFR Special Chicken Biryani", "650", "Served with Raita & Salad"],
+          ["Mutton Pulao", "1150", "Traditional Yakhni Pulao"],
+          ["Chicken Egg Fried Rice", "780"],
+          ["Chicken Manchurian with Rice", "1290"],
+          ["Plain Steamed Basmati Rice", "420"]
+        ]
+      },
+      {
+        heading: "Live Tandoor (Naan & Roti)",
+        items: [
+          ["Roghni Naan", "120"],
+          ["Garlic Naan", "140"],
+          ["Kalonji Naan", "130"],
+          ["Cheese Naan", "350"],
+          ["Chicken Qeema Naan", "420"],
+          ["Khamiri Roti / Sada Roti", "50"]
+        ]
+      }
+    ]
+  },
+  {
+    page: 7,
+    title: "Desserts, Lassi & Beverages",
+    kind: "menu",
+    num: "6",
+    sections: [
+      {
+        heading: "Traditional Desserts",
+        items: [
+          ["Shahi Kheer (Special)", "380"],
+          ["Hot Gulab Jamun (2 Pieces)", "260"],
+          ["Gajar Halwa (Seasonal)", "450"],
+          ["Kulfi Falooda", "420"]
+        ]
+      },
+      {
+        heading: "Lassi & Beverages",
+        items: [
+          ["Sweet / Salted Punjabi Lassi", "320"],
+          ["Mango Lassi", "380"],
+          ["Fresh Mint Margarita", "340"],
+          ["Peshawari Kehwa (Green Tea)", "160"],
+          ["Doodh Patti Chai", "200"],
+          ["Soft Drink (Reg / 1.5 Ltr)", "140"],
+          ["Mineral Water (Small / Large)", "75"]
+        ]
+      }
+    ]
+  },
+  { page: 8, title: "Back Cover", kind: "back" }
+];
+
+// Maps each brand key to its own separate menu pages
+const BRAND_MENUS = {
+  continental: CONTINENTAL_MENU_PAGES,
+  allahMalak: AMFR_MENU_PAGES
+};
+
+
+/* =======================================================================
+   4E. APPLICATION STATE & INDEXEDDB PDF STORAGE ENGINE
+   ======================================================================= */
+const PDF_DB_NAME = "MenuPdfStoreDB";
+const PDF_DB_STORE = "pdfs";
+
+let brandKey = "continental";
+let currentPage = 1;
+let showAll = false;
+let customUrl = "";
+
+const uploadedPdfs = {
+  allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" },
+  continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" }
+};
+
+const deletedBrands = {
+  allahMalak: false,
+  continental: false
+};
+
+let stream = null;
+let raf = null;
+
+function getActiveMenuPages(key = brandKey) {
+  return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES;
+}
+
+function openPdfDb() {
+  return new Promise((resolve, reject) => {
+    try {
+      if (!("indexedDB" in window)) {
+        reject(new Error("IndexedDB not supported"));
+        return;
+      }
+      const req = indexedDB.open(PDF_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(PDF_DB_STORE)) {
+          db.createObjectStore(PDF_DB_STORE, { keyPath: "brand" });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function savePdfToDb(brand, file, bytesCopy) {
+  const db = await openPdfDb();
+  const payloadBlob = bytesCopy
+    ? new Blob([bytesCopy], { type: file.type || "application/pdf" })
+    : file;
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PDF_DB_STORE, "readwrite");
+    const store = tx.objectStore(PDF_DB_STORE);
+    store.put({
+      brand,
+      name: file.name,
+      type: file.type || "application/pdf",
+      blob: payloadBlob
+    });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function getPdfFromDb(brand) {
+  const db = await openPdfDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PDF_DB_STORE, "readonly");
+    const store = tx.objectStore(PDF_DB_STORE);
+    const req = store.get(brand);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deletePdfFromDb(brand) {
+  const db = await openPdfDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PDF_DB_STORE, "readwrite");
+    const store = tx.objectStore(PDF_DB_STORE);
+    store.delete(brand);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function hasValidPdfHeader(bytes) {
+  if (!bytes || bytes.byteLength < 5) return false;
+  return (
+    bytes[0] === 0x25 && // %
+    bytes[1] === 0x50 && // P
+    bytes[2] === 0x44 && // D
+    bytes[3] === 0x46 && // F
+    bytes[4] === 0x2d    // -
+  );
+}
+
+function dataUrlToPdfBlob(dataUrl) {
+  const str = String(dataUrl || "").trim();
+  if (!str.startsWith("data:")) return null;
+  const commaIdx = str.indexOf(",");
+  if (commaIdx === -1) return null;
+  const meta = str.slice(5, commaIdx);
+  const payload = str.slice(commaIdx + 1);
+  let bytes;
+  if (/;base64/i.test(meta)) {
+    const bin = atob(payload);
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+  } else {
+    const decoded = decodeURIComponent(payload);
+    bytes = new Uint8Array(decoded.length);
+    for (let i = 0; i < decoded.length; i++) {
+      bytes[i] = decoded.charCodeAt(i);
+    }
+  }
+  if (!hasValidPdfHeader(bytes)) return null;
+  return {
+    blob: new Blob([bytes], { type: "application/pdf" }),
+    bytes
+  };
+}
+
+async function fetchHostedPdfBlob(url) {
+  const cleanUrl = String(url || "").trim();
+  if (!cleanUrl || window.location.protocol === "file:") return null;
+  try {
+    const res = await fetch(cleanUrl, { cache: "no-store" });
+    if (!res.ok) return null;
+    const buf = await res.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    if (!hasValidPdfHeader(bytes)) return null;
+    return {
+      blob: new Blob([bytes], { type: "application/pdf" }),
+      bytes
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
+  const existing = uploadedPdfs[key];
+  if (existing && existing.url && existing.file !== blob) {
+    URL.revokeObjectURL(existing.url);
+  }
+  uploadedPdfs[key] = {
+    file: blob,
+    bytes: bytes || null,
+    url: URL.createObjectURL(blob),
+    name: name || `${key}-menu.pdf`,
+    pdfDoc: null,
+    page: 1,
+    totalPages: 0,
+    renderSeq: 0,
+    source
+  };
+}
+
+function clearBrandPdfEntry(key) {
+  const existing = uploadedPdfs[key];
+  if (existing && existing.url) {
+    URL.revokeObjectURL(existing.url);
+  }
+  uploadedPdfs[key] = {
+    file: null,
+    bytes: null,
+    url: null,
+    name: "",
+    pdfDoc: null,
+    page: 1,
+    totalPages: 0,
+    renderSeq: 0,
+    source: ""
+  };
+}
+
+async function loadSavedPdfsFromStorage() {
+  const brands = ["allahMalak", "continental"];
+  for (const key of brands) {
+    if (deletedBrands[key]) continue;
+    try {
+      // Priority 1: Local browser IndexedDB upload
+      const record = await getPdfFromDb(key);
+      if (record && record.blob) {
+        const blob = record.blob instanceof Blob
+          ? record.blob
+          : new Blob([record.blob], { type: record.type || "application/pdf" });
+        setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
+        continue;
+      }
+
+      // Priority 2: Embedded Base64 PDF Data URL
+      const embeddedData = (typeof EMBEDDED_PDFS !== "undefined" && EMBEDDED_PDFS) ? EMBEDDED_PDFS[key] : "";
+      const parsedEmbedded = dataUrlToPdfBlob(embeddedData);
+      if (parsedEmbedded) {
+        setBrandPdfEntry(key, parsedEmbedded.blob, parsedEmbedded.bytes, `${key}-embedded.pdf`, "embedded");
+        continue;
+      }
+
+      // Priority 3: Hosted PDF file on GitHub Pages / HTTP server
+      const hostedUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS) ? HOSTED_PDF_URLS[key] : "";
+      const fetchedHosted = await fetchHostedPdfBlob(hostedUrl);
+      if (fetchedHosted) {
+        const filename = hostedUrl.split("/").pop() || `${key}-menu.pdf`;
+        setBrandPdfEntry(key, fetchedHosted.blob, fetchedHosted.bytes, filename, "hosted");
+        continue;
+      }
+    } catch (_) {}
+  }
+}
+
+
+/* =======================================================================
+   4F. BACKEND ACCESS PERMISSION ENFORCEMENT
+   ======================================================================= */
+function isButtonDisabled(flagName) {
+  return Boolean(
+    typeof BACKEND_ACCESS_CONFIG !== "undefined" &&
+    BACKEND_ACCESS_CONFIG &&
+    BACKEND_ACCESS_CONFIG[flagName] === true
+  );
+}
+
+function applyBackendFeatureFlags() {
+  const buttonMappings = [
+    { id: "btn-amfr", flag: "disableBrandAmfrButton" },
+    { id: "btn-continental", flag: "disableBrandContinentalButton" },
+    { id: "btn-qr-scan", flag: "disableQrScanButton" },
+    { id: "btn-prev-page", flag: "disablePrevPageButton" },
+    { id: "btn-next-page", flag: "disableNextPageButton" },
+    { id: "btn-view-all", flag: "disableShowAllButton" },
+    { id: "label-upload-amfr", flag: "disableUploadAmfrButton" },
+    { id: "label-upload-continental", flag: "disableUploadContinentalButton" },
+    { id: "btn-delete-amfr", flag: "disableDeleteAmfrButton" },
+    { id: "btn-delete-continental", flag: "disableDeleteContinentalButton" }
+  ];
+
+  buttonMappings.forEach(({ id, flag }) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const disabled = isButtonDisabled(flag);
+    el.classList.toggle("hidden", disabled);
+    if ("disabled" in el) {
+      el.disabled = disabled;
+    }
+    const nestedInput = el.querySelector("input");
+    if (nestedInput) {
+      nestedInput.disabled = disabled;
+    }
+  });
+
+  const brandGroup = document.getElementById("brand-switcher-group");
+  if (brandGroup) {
+    const bothBrandsHidden =
+      isButtonDisabled("disableBrandAmfrButton") &&
+      isButtonDisabled("disableBrandContinentalButton");
+    brandGroup.classList.toggle("hidden", bothBrandsHidden);
+  }
+
+  const pdfActionGroup = document.getElementById("pdf-action-buttons");
+  if (pdfActionGroup) {
+    const allActionsHidden =
+      isButtonDisabled("disableUploadAmfrButton") &&
+      isButtonDisabled("disableUploadContinentalButton") &&
+      isButtonDisabled("disableDeleteAmfrButton") &&
+      isButtonDisabled("disableDeleteContinentalButton");
+    pdfActionGroup.classList.toggle("hidden", allActionsHidden);
+  }
+
+  if (isButtonDisabled("disableQrScanButton")) {
+    closeQrModal();
+  }
+}
+
+
+/* =======================================================================
+   4G. BRAND SWITCHING & MENU PAGE RENDERING
+   ======================================================================= */
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  const txt = document.getElementById("toast-text");
+  if (!el || !txt) return;
+  txt.textContent = msg;
+  el.classList.remove("opacity-0");
+  clearTimeout(window._t);
+  window._t = setTimeout(() => el.classList.add("opacity-0"), 2400);
+}
+
+function selectBrand(nextKey) {
+  if (nextKey === "allahMalak" && isButtonDisabled("disableBrandAmfrButton")) return;
+  if (nextKey === "continental" && isButtonDisabled("disableBrandContinentalButton")) return;
+  if (!BRANDS[nextKey]) return;
+  brandKey = nextKey;
+  currentPage = 1;
+  showAll = false;
+  applyBrand();
+  renderQr();
+  toast(`Switched to ${BRANDS[brandKey].short} Menu`);
+}
+
+function applyBrand() {
+  const isAmfr = brandKey === "allahMalak";
+  document.body.classList.toggle("allah-malak", isAmfr);
+  const b = BRANDS[brandKey];
+
+  const hdrNameEl = document.getElementById("hdr-name");
+  const hdrUrduEl = document.getElementById("hdr-urdu");
+  if (hdrNameEl) hdrNameEl.textContent = b.name;
+  if (hdrUrduEl) hdrUrduEl.textContent = b.urdu;
+  document.title = `${b.name} ${b.urdu} — Menu App`;
+
+  const btnAmfr = document.getElementById("btn-amfr");
+  const btnCont = document.getElementById("btn-continental");
+  if (btnAmfr) {
+    btnAmfr.className = isAmfr
+      ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-[#062111] cursor-pointer"
+      : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
+  }
+  if (btnCont) {
+    btnCont.className = !isAmfr
+      ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-white text-[#2A0808] cursor-pointer"
+      : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
+  }
+
+  renderBuiltInPages();
+  syncOutputView();
+  applyBackendFeatureFlags();
+}
+
+function hasUploadedPdf(key = brandKey) {
+  const cur = uploadedPdfs[key];
+  return Boolean(cur && cur.file);
+}
+
+function shouldShowPdfOutput(key = brandKey) {
+  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+  if (mode === "html") return false;
+  return hasUploadedPdf(key);
+}
+
+function renderPageCard(p, b, totalPagesCount) {
+  if (p.kind === "cover") {
+    return `
+      <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">
+        <div class="text-xs font-bold uppercase tracking-widest opacity-70">${esc(b.short)} Menu</div>
+        <div class="my-auto space-y-2">
+          <h1 class="font-montserrat font-black text-3xl sm:text-4xl" style="color:var(--primary)">${esc(b.name)}</h1>
+          <div class="font-urdu text-2xl font-bold" style="color:var(--accent)">${esc(b.urdu)}</div>
+          <p class="font-cormorant italic text-lg font-semibold opacity-85">${esc(b.tagline)}</p>
+        </div>
+        <div class="text-xs space-y-1 opacity-85">
+          <div>${esc(b.address)}</div>
+          <div>Tel / WhatsApp: ${esc(b.phone)}</div>
+          <div class="text-[11px] font-semibold pt-1">${esc(b.tax)}</div>
+        </div>
+      </article>
+    `;
+  }
+
+  if (p.kind === "back") {
+    return `
+      <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">
+        <div class="font-montserrat font-black text-xl" style="color:var(--primary)">${esc(b.name)} <span class="font-urdu">${esc(b.urdu)}</span></div>
+        <div class="menu-box p-6 max-w-md mx-auto w-full space-y-2">
+          <div class="font-cinzel font-bold text-sm uppercase" style="color:var(--primary)">Thank You</div>
+          <p class="text-xs opacity-80">${esc(b.address)}</p>
+          <p class="text-xs font-bold">Phone: ${esc(b.phone)}</p>
+          <p class="text-[11px] font-semibold pt-2 border-t border-black/10">${esc(b.tax)}</p>
+        </div>
+        <div class="text-[11px] opacity-70">Page ${totalPagesCount} of ${totalPagesCount}</div>
+      </article>
+    `;
+  }
+
+  const secs = p.sections.map((s) => {
+    const rows = s.items.map(([name, price, note]) => `
+      <div class="py-1.5 border-b border-dashed border-black/10 last:border-b-0 flex items-start justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold">${esc(name)}</div>
+          ${note ? `<div class="text-[10px] opacity-70">${esc(note)}</div>` : ""}
+        </div>
+        <div class="text-xs font-extrabold tabular-nums shrink-0" style="color:var(--primary)">
+          ${price ? (isNaN(Number(price)) ? esc(price) : `Rs. ${esc(price)}`) : "Ask"}
+        </div>
+      </div>
+    `).join("");
+
+    return `
+      <div class="menu-box p-3.5 space-y-1.5">
+        <div class="flex items-baseline justify-between gap-2 border-b border-black/15 pb-1">
+          <h3 class="font-cinzel font-bold text-sm uppercase" style="color:var(--primary)">${esc(s.heading)}</h3>
+          ${s.sub ? `<span class="text-[10px] italic opacity-75">${esc(s.sub)}</span>` : ""}
+        </div>
+        <div>${rows}</div>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <article class="pdf-page flex flex-col justify-between">
+      <div class="px-6 py-4 text-center border-b border-black/10">
+        <div class="font-montserrat font-black text-lg" style="color:var(--primary)">
+          ${esc(b.name)} <span class="font-urdu text-base" style="color:var(--accent)">${esc(b.urdu)}</span>
+        </div>
+        <div class="text-[11px] opacity-75">${esc(b.address)}</div>
+      </div>
+      <div class="p-5 space-y-3 flex-1">${secs}</div>
+      <div class="px-6 py-2.5 border-t border-black/10 bg-white/60 flex justify-between text-[10px] font-semibold opacity-80">
+        <span>${esc(b.tax)}</span>
+        <span>Page ${esc(p.num)}</span>
+      </div>
+    </article>
+  `;
+}
+
+function renderBuiltInPages() {
+  const b = BRANDS[brandKey];
+  const activePages = getActiveMenuPages(brandKey);
+  const box = document.getElementById("builtin-pages");
+  if (!box) return;
+  box.innerHTML = activePages.map((p) => renderPageCard(p, b, activePages.length)).join("");
+  updatePageVisibility();
+  renderPageButtons();
+}
+
+function syncMidArrows() {
+  const leftArrow = document.getElementById("btn-mid-prev");
+  const rightArrow = document.getElementById("btn-mid-next");
+  if (!leftArrow && !rightArrow) return;
+
+  const prevDisabled = isButtonDisabled("disablePrevPageButton");
+  const nextDisabled = isButtonDisabled("disableNextPageButton");
+
+  if (leftArrow) {
+    leftArrow.classList.toggle("hidden", prevDisabled);
+    if (!prevDisabled) {
+      let atFirst = false;
+      if (shouldShowPdfOutput(brandKey)) {
+        atFirst = (Number(uploadedPdfs[brandKey].page) || 1) <= 1;
+      } else {
+        atFirst = currentPage <= 1;
+      }
+      leftArrow.classList.toggle("is-disabled", atFirst);
+    }
+  }
+
+  if (rightArrow) {
+    rightArrow.classList.toggle("hidden", nextDisabled);
+    if (!nextDisabled) {
+      let atLast = false;
+      if (shouldShowPdfOutput(brandKey)) {
+        const cur = uploadedPdfs[brandKey];
+        const total = Number(cur.totalPages) || 0;
+        atLast = total > 0 && (Number(cur.page) || 1) >= total;
+      } else {
+        const totalHtml = getActiveMenuPages(brandKey).length;
+        atLast = currentPage >= totalHtml;
+      }
+      rightArrow.classList.toggle("is-disabled", atLast);
+    }
+  }
+}
+
+function updatePageVisibility() {
+  const pageTextEl = document.getElementById("page-text");
+  const viewAllBtn = document.getElementById("btn-view-all");
+
+  if (shouldShowPdfOutput(brandKey)) {
+    const cur = uploadedPdfs[brandKey];
+    const total = Number(cur.totalPages) || 0;
+    const activePage = Math.max(1, total > 0 ? Math.min(total, Number(cur.page) || 1) : (Number(cur.page) || 1));
+    cur.page = activePage;
+    if (pageTextEl) {
+      if (!total) {
+        pageTextEl.textContent = showAll ? `${BRANDS[brandKey].short}: All Pages` : `${BRANDS[brandKey].short}: Page ${activePage}`;
+      } else {
+        pageTextEl.textContent = showAll ? `All ${total} Pages` : `Page ${activePage} / ${total}`;
+      }
+    }
+    if (viewAllBtn) {
+      viewAllBtn.textContent = showAll ? "Single Page" : (total > 0 ? `Show All ${total} Pages` : "Show All Pages");
+    }
+    syncMidArrows();
+    return;
+  }
+
+  const activePages = getActiveMenuPages(brandKey);
+  const totalHtmlPages = activePages.length;
+  currentPage = Math.max(1, Math.min(totalHtmlPages, currentPage));
+
+  const cards = document.querySelectorAll("#builtin-pages .pdf-page");
+  cards.forEach((el, idx) => {
+    el.classList.toggle("hidden", !showAll && idx !== currentPage - 1);
+  });
+  if (pageTextEl) {
+    pageTextEl.textContent = showAll ? `All ${totalHtmlPages} Pages` : `Page ${currentPage} / ${totalHtmlPages}`;
+  }
+  if (viewAllBtn) {
+    viewAllBtn.textContent = showAll ? "Single Page" : `Show All ${totalHtmlPages} Pages`;
+  }
+  syncMidArrows();
+}
+
+function renderPageButtons() {
+  const bar = document.getElementById("page-buttons");
+  if (!bar) return;
+  const activePages = getActiveMenuPages(brandKey);
+  bar.innerHTML = activePages.filter((p) => p.page !== 1 && p.page !== 2).map((p) => {
+    const active = !showAll && p.page === currentPage;
+    return `<button type="button" onclick="goPage(${p.page})" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${active ? "brand-btn" : "bg-white/80 hover:bg-white border border-black/10"}">${p.page}. ${esc(p.title)}</button>`;
+  }).join("");
+}
+
+function goPage(n) {
+  showAll = false;
+  if (shouldShowPdfOutput(brandKey)) {
+    const cur = uploadedPdfs[brandKey];
+    const requested = Math.max(1, Number(n) || 1);
+    cur.page = cur.totalPages > 0 ? Math.min(cur.totalPages, requested) : requested;
+    updatePageVisibility();
+    renderPdfToStage(brandKey, cur);
+    return;
+  }
+  const totalHtmlPages = getActiveMenuPages(brandKey).length;
+  currentPage = Math.max(1, Math.min(totalHtmlPages, n));
+  updatePageVisibility();
+  renderPageButtons();
+}
+
+function changePage(d) {
+  if (d < 0 && isButtonDisabled("disablePrevPageButton")) return;
+  if (d > 0 && isButtonDisabled("disableNextPageButton")) return;
+  showAll = false;
+  if (shouldShowPdfOutput(brandKey)) {
+    const cur = uploadedPdfs[brandKey];
+    const basePage = Math.max(1, Number(cur.page) || 1);
+    let targetPage = Math.max(1, basePage + Number(d || 0));
+    if (cur.totalPages > 0) {
+      targetPage = Math.max(1, Math.min(cur.totalPages, targetPage));
+    }
+    cur.page = targetPage;
+    updatePageVisibility();
+    renderPdfToStage(brandKey, cur);
+    return;
+  }
+  goPage(currentPage + d);
+}
+
+function toggleShowAll() {
+  if (isButtonDisabled("disableShowAllButton")) return;
+  showAll = !showAll;
+  updatePageVisibility();
+  if (shouldShowPdfOutput(brandKey)) {
+    renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
+    return;
+  }
+  renderPageButtons();
+}
+
+
+/* =======================================================================
+   4H. MID-LEFT & MID-RIGHT MENU PAGE NAVIGATION ARROWS
+   ======================================================================= */
+function bindMidPageArrows() {
+  const prevArrow = document.getElementById("btn-mid-prev");
+  const nextArrow = document.getElementById("btn-mid-next");
+  if (prevArrow && !prevArrow.dataset.bound) {
+    prevArrow.dataset.bound = "1";
+    prevArrow.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      changePage(-1);
+    });
+  }
+  if (nextArrow && !nextArrow.dataset.bound) {
+    nextArrow.dataset.bound = "1";
+    nextArrow.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      changePage(1);
+    });
+  }
+  syncMidArrows();
+}
+
+
+/* =======================================================================
+   4I. PDF.JS RENDERING, UPLOAD & DELETE HANDLERS
+   ======================================================================= */
+async function getPdfBytes(pdfData) {
+  if (pdfData.bytes && pdfData.bytes.byteLength > 0) {
+    return pdfData.bytes.slice(0);
+  }
+  const rawBuf = await pdfData.file.arrayBuffer();
+  const copy = new Uint8Array(rawBuf.byteLength);
+  copy.set(new Uint8Array(rawBuf));
+  pdfData.bytes = copy;
+  return copy.slice(0);
+}
+
+async function ensurePdfDocument(pdfData) {
+  if (pdfData.pdfDoc) {
+    if (!pdfData.totalPages && pdfData.pdfDoc.numPages) {
+      pdfData.totalPages = Number(pdfData.pdfDoc.numPages) || 0;
+    }
+    return pdfData.pdfDoc;
+  }
+  if (!window.pdfjsLib || !pdfData.file) return null;
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  const dataCopy = await getPdfBytes(pdfData);
+  const loadingTask = window.pdfjsLib.getDocument({ data: dataCopy });
+  const doc = await loadingTask.promise;
+  pdfData.pdfDoc = doc;
+  pdfData.totalPages = Number(doc.numPages) || 0;
+  return doc;
+}
+
+async function renderSinglePdfPageElement(pdf, pageNum, totalPages) {
+  const page = await pdf.getPage(pageNum);
+  const vp = page.getViewport({ scale: 1.25 });
+
+  const frame = document.createElement("div");
+  frame.className = "pdf-sheet-frame";
+  frame.setAttribute("data-pdf-page", String(pageNum));
+
+  const label = document.createElement("div");
+  label.className = "pdf-sheet-label";
+  label.textContent = totalPages > 0 ? `Page ${pageNum} of ${totalPages}` : `Page ${pageNum}`;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.floor(vp.width));
+  canvas.height = Math.max(1, Math.floor(vp.height));
+  canvas.className = "mx-auto block rounded-xl bg-white max-w-full h-auto";
+
+  const ctx = canvas.getContext("2d");
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+  frame.appendChild(label);
+  frame.appendChild(canvas);
+  return frame;
+}
+
+async function renderPdfToStage(targetBrand, pdfData) {
+  const upBox = document.getElementById("uploaded-pages");
+  if (!upBox || !pdfData || !pdfData.file) return;
+  if (!pdfData.url) {
+    pdfData.url = URL.createObjectURL(pdfData.file);
+  }
+
+  pdfData.renderSeq = (Number(pdfData.renderSeq) || 0) + 1;
+  const mySeq = pdfData.renderSeq;
+  const requestedModeAll = Boolean(showAll);
+  const requestedPage = Math.max(1, Number(pdfData.page) || 1);
+
+  try {
+    const pdf = await ensurePdfDocument(pdfData);
+    if (pdf && pdf.numPages > 0) {
+      const total = Number(pdf.numPages) || 0;
+      pdfData.totalPages = total;
+      const clampedPage = Math.max(1, Math.min(total, requestedPage));
+      pdfData.page = clampedPage;
+
+      if (brandKey !== targetBrand || uploadedPdfs[targetBrand] !== pdfData) return;
+      updatePageVisibility();
+
+      const pagesToRender = [];
+      if (requestedModeAll) {
+        for (let pNum = 1; pNum <= total; pNum++) {
+          pagesToRender.push(pNum);
+        }
+      } else {
+        pagesToRender.push(clampedPage);
+      }
+
+      const renderedFrames = [];
+      for (let i = 0; i < pagesToRender.length; i++) {
+        const pNum = pagesToRender[i];
+        const frame = await renderSinglePdfPageElement(pdf, pNum, total);
+        renderedFrames.push(frame);
+      }
+
+      if (
+        brandKey !== targetBrand ||
+        uploadedPdfs[targetBrand] !== pdfData ||
+        pdfData.renderSeq !== mySeq ||
+        Boolean(showAll) !== requestedModeAll
+      ) {
+        return;
+      }
+
+      upBox.innerHTML = "";
+      for (let i = 0; i < renderedFrames.length; i++) {
+        upBox.appendChild(renderedFrames[i]);
+      }
+      updatePageVisibility();
+      return;
+    }
+  } catch (_) {}
+
+  if (brandKey === targetBrand && uploadedPdfs[targetBrand] === pdfData && pdfData.url) {
+    updatePageVisibility();
+    const pageHash = `#page=${requestedPage}`;
+    const nextSrc = `${pdfData.url}${pageHash}`;
+    upBox.innerHTML = "";
+
+    const frame = document.createElement("div");
+    frame.className = "pdf-sheet-frame";
+    frame.style.maxWidth = "920px";
+
+    const label = document.createElement("div");
+    label.className = "pdf-sheet-label";
+    label.textContent = pdfData.totalPages > 0 ? `Page ${requestedPage} of ${pdfData.totalPages}` : `Page ${requestedPage}`;
+
+    const iframe = document.createElement("iframe");
+    iframe.src = nextSrc;
+    iframe.className = "mx-auto block w-full h-[78vh] rounded-xl bg-white border border-black/15";
+
+    frame.appendChild(label);
+    frame.appendChild(iframe);
+    upBox.appendChild(frame);
+  }
+}
+
+function syncOutputView() {
+  const builtInEl = document.getElementById("builtin-pages");
+  const upBox = document.getElementById("uploaded-pages");
+  if (!builtInEl || !upBox) return;
+
+  if (shouldShowPdfOutput(brandKey)) {
+    const cur = uploadedPdfs[brandKey];
+    builtInEl.classList.add("hidden");
+    upBox.classList.remove("hidden");
+    renderPdfToStage(brandKey, cur);
+  } else {
+    builtInEl.classList.remove("hidden");
+    upBox.classList.add("hidden");
+    upBox.innerHTML = "";
+    updatePageVisibility();
+  }
+}
+
+async function loadUploadedPdf(targetBrand, e) {
+  if (targetBrand === "allahMalak" && isButtonDisabled("disableUploadAmfrButton")) return;
+  if (targetBrand === "continental" && isButtonDisabled("disableUploadContinentalButton")) return;
+
+  const file = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (!file || !BRANDS[targetBrand]) return;
+
+  let initialBytes = null;
+  try {
+    const buf = await file.arrayBuffer();
+    initialBytes = new Uint8Array(buf.byteLength);
+    initialBytes.set(new Uint8Array(buf));
+  } catch (_) {
+    initialBytes = null;
+  }
+
+  deletedBrands[targetBrand] = false;
+  setBrandPdfEntry(targetBrand, file, initialBytes, file.name, "upload");
+  showAll = false;
+
+  try {
+    await savePdfToDb(targetBrand, file, initialBytes);
+  } catch (_) {}
+
+  if (brandKey !== targetBrand) {
+    brandKey = targetBrand;
+    applyBrand();
+    renderQr();
+  } else {
+    syncOutputView();
+  }
+  toast(`Uploaded ${BRANDS[targetBrand].short} PDF: ${file.name}`);
+}
+
+async function deleteUploadedPdf(targetBrand) {
+  if (targetBrand === "allahMalak" && isButtonDisabled("disableDeleteAmfrButton")) return;
+  if (targetBrand === "continental" && isButtonDisabled("disableDeleteContinentalButton")) return;
+  if (!BRANDS[targetBrand]) return;
+
+  const hadPdf = hasUploadedPdf(targetBrand);
+  deletedBrands[targetBrand] = true;
+  clearBrandPdfEntry(targetBrand);
+
+  try {
+    await deletePdfFromDb(targetBrand);
+  } catch (_) {}
+
+  if (brandKey === targetBrand) {
+    showAll = false;
+    currentPage = 1;
+    syncOutputView();
+  }
+
+  toast(
+    hadPdf
+      ? `Deleted ${BRANDS[targetBrand].short} PDF (switched to built-in HTML)`
+      : `No ${BRANDS[targetBrand].short} PDF to delete`
+  );
+}
+
+
+/* =======================================================================
+   4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
+   ======================================================================= */
+function normalizeLink(raw) {
+  const cleaned = String(raw || "").trim();
+  if (!cleaned) return "";
+  return /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+}
+
+function getDefaultHostedUrl() {
+  if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+    const relativePdf = (HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
+    if (relativePdf && !deletedBrands[brandKey] && String(OUTPUT_DISPLAY_MODE).toLowerCase() !== "html") {
+      try {
+        return new URL(relativePdf, window.location.href).href;
+      } catch (_) {}
+    }
+    return window.location.href.split("#")[0];
+  }
+  return "";
+}
+
+function getQrPayload() {
+  const link = normalizeLink(customUrl);
+  if (link) {
+    return link;
+  }
+  const hosted = getDefaultHostedUrl();
+  if (hosted) {
+    return hosted;
+  }
+  const b = BRANDS[brandKey];
+  return `${b.name} ${b.urdu} | ${b.address} | Tel: ${b.phone} | ${b.tax}`;
+}
+
+function renderQr() {
+  const b = BRANDS[brandKey];
+  const qrLabelEl = document.getElementById("qr-label");
+  if (qrLabelEl) qrLabelEl.textContent = `${b.name} ${b.urdu}`;
+  const link = normalizeLink(customUrl) || getDefaultHostedUrl();
+  const payload = getQrPayload();
+  const box = document.getElementById("qr-payload-box");
+  if (box) {
+    box.value = payload;
+  }
+  const typeNote = document.getElementById("qr-type-note");
+  if (typeNote) {
+    typeNote.textContent = link
+      ? `Link mode active: ${link}`
+      : "Plain text mode active: open on your live https:// site or paste a public https:// PDF link above.";
+  }
+
+  const canvas = document.getElementById("qr-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const fg = brandKey === "allahMalak" ? "#0B361C" : "#5A0808";
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  if (typeof window.qrcode === "function") {
+    for (let v = 1; v <= 40; v++) {
+      try {
+        const qr = window.qrcode(v, "M");
+        qr.addData(payload, "Byte");
+        qr.make();
+        const n = qr.getModuleCount();
+        const q = 4;
+        const cell = canvas.width / (n + q * 2);
+        ctx.fillStyle = fg;
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect((c + q) * cell, (r + q) * cell, cell + 0.3, cell + 0.3);
+            }
+          }
+        }
+        return;
+      } catch (_) {}
+    }
+  }
+}
+
+function onQrUrlInput(v) {
+  customUrl = v || "";
+  renderQr();
+}
+
+function openQrModal() {
+  if (isButtonDisabled("disableQrScanButton")) return;
+  const m = document.getElementById("qr-modal");
+  if (!m) return;
+  m.classList.remove("hidden");
+  m.classList.add("flex");
+  renderQr();
+}
+
+function closeQrModal() {
+  stopCam();
+  const m = document.getElementById("qr-modal");
+  if (!m) return;
+  m.classList.add("hidden");
+  m.classList.remove("flex");
+}
+
+function downloadQrPng() {
+  const canvas = document.getElementById("qr-canvas");
+  if (!canvas) return;
+  const a = document.createElement("a");
+  a.download = `${brandKey}-menu-qr.png`;
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+  toast("QR PNG saved");
+}
+
+async function startCam() {
+  const msg = document.getElementById("cam-msg");
+  const badge = document.getElementById("cam-status");
+  const video = document.getElementById("cam-video");
+  if (!msg || !badge || !video) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    msg.textContent = "Camera not available here. Use 'Test Scan → PDF'.";
+    return;
+  }
+  try {
+    stopCam();
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    video.srcObject = stream;
+    video.classList.remove("hidden");
+    msg.classList.add("hidden");
+    await video.play();
+    badge.textContent = "Scanning";
+    const det = typeof window.BarcodeDetector === "function" ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
+    const loop = async () => {
+      if (!stream) return;
+      if (det && video.readyState >= 2) {
+        try {
+          const res = await det.detect(video);
+          if (res && res[0] && res[0].rawValue) {
+            onScanned(res[0].rawValue);
+            return;
+          }
+        } catch (_) {}
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  } catch (err) {
+    badge.textContent = "Unavailable";
+    msg.classList.remove("hidden");
+    msg.textContent = `Camera blocked/unavailable (${err.message || "permission"}). Use 'Test Scan → PDF'.`;
+  }
+}
+
+function stopCam() {
+  if (raf) cancelAnimationFrame(raf);
+  raf = null;
+  if (stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+  }
+  const v = document.getElementById("cam-video");
+  const msg = document.getElementById("cam-msg");
+  const badge = document.getElementById("cam-status");
+  if (v) { v.pause(); v.srcObject = null; v.classList.add("hidden"); }
+  if (msg) msg.classList.remove("hidden");
+  if (badge) badge.textContent = "Ready";
+}
+
+async function scanImageFile(e) {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  if (typeof window.BarcodeDetector === "function") {
+    try {
+      const bmp = await createImageBitmap(f);
+      const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+      const res = await det.detect(bmp);
+      if (res && res[0] && res[0].rawValue) {
+        onScanned(res[0].rawValue);
+        e.target.value = "";
+        return;
+      }
+    } catch (_) {}
+  }
+  onScanned(getQrPayload());
+  e.target.value = "";
+}
+
+function simulateScanOpenPdf() {
+  onScanned(getQrPayload());
+}
+
+function onScanned(val) {
+  stopCam();
+  const lastScanEl = document.getElementById("last-scan");
+  if (lastScanEl) lastScanEl.textContent = `Last scan: ${val}`;
+  if (shouldShowPdfOutput(brandKey)) {
+    syncOutputView();
+  } else {
+    goPage(1);
+  }
+  closeQrModal();
+  toast("Showing Menu");
+}
+
+
+/* =======================================================================
+   4K. EVENT BINDING & APP INITIALIZATION
+   ======================================================================= */
+function bindUiControls() {
+  const btnAmfr = document.getElementById("btn-amfr");
+  const btnCont = document.getElementById("btn-continental");
+  if (btnAmfr && !btnAmfr.dataset.bound) {
+    btnAmfr.dataset.bound = "1";
+    btnAmfr.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      selectBrand("allahMalak");
+    });
+  }
+  if (btnCont && !btnCont.dataset.bound) {
+    btnCont.dataset.bound = "1";
+    btnCont.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      selectBrand("continental");
+    });
+  }
+}
+
+window.selectBrand = selectBrand;
+window.changePage = changePage;
+window.goPage = goPage;
+window.toggleShowAll = toggleShowAll;
+window.loadUploadedPdf = loadUploadedPdf;
+window.deleteUploadedPdf = deleteUploadedPdf;
+window.openQrModal = openQrModal;
+window.closeQrModal = closeQrModal;
+window.onQrUrlInput = onQrUrlInput;
+window.downloadQrPng = downloadQrPng;
+window.startCam = startCam;
+window.stopCam = stopCam;
+window.scanImageFile = scanImageFile;
+window.simulateScanOpenPdf = simulateScanOpenPdf;
+
+bindUiControls();
+bindMidPageArrows();
+applyBrand();
+loadSavedPdfsFromStorage().finally(() => {
+  applyBrand();
+  renderQr();
+});
