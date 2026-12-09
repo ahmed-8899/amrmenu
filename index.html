@@ -167,6 +167,7 @@
     .bg-black\/65 { background-color: rgba(0, 0, 0, 0.65); }
     .bg-emerald-600 { background-color: #059669; }
     .bg-emerald-800 { background-color: #065f46; }
+    .bg-red-700 { background-color: #b91c1c; }
     .bg-amber-400 { background-color: #fbbf24; }
     .bg-\[\#1E0707\] { background-color: #1e0707; }
 
@@ -223,6 +224,7 @@
     .bg-black\/20:hover { background-color: rgba(0, 0, 0, 0.24); }
     .bg-emerald-600:hover { background-color: #047857; }
     .bg-emerald-800:hover { background-color: #064e3b; }
+    .bg-red-700:hover { background-color: #991b1b; }
     .hover\:text-white:hover { color: #ffffff; }
     .hover\:bg-amber-50:hover { background-color: #fffbeb; }
 
@@ -309,7 +311,7 @@
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <div class="inline-flex rounded-xl bg-black/25 p-0.5 border border-white/20">
+          <div id="brand-switcher-group" class="inline-flex rounded-xl bg-black/25 p-0.5 border border-white/20">
             <button type="button" id="btn-amfr" onclick="selectBrand('allahMalak')" class="px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer">
               AMFR
             </button>
@@ -328,13 +330,13 @@
     <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
 
       <!-- PDF Page Controls -->
-      <div class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
-        <div class="flex items-center gap-2 flex-wrap">
-          <button type="button" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
+      <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+        <div id="pagination-controls" class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-prev-page" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
             ‹ Prev
           </button>
           <span id="page-text" class="px-2 text-xs font-extrabold tabular-nums">Page 1 / 8</span>
-          <button type="button" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
+          <button type="button" id="btn-next-page" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">
             Next ›
           </button>
           <button type="button" id="btn-view-all" onclick="toggleShowAll()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
@@ -342,7 +344,8 @@
           </button>
         </div>
 
-        <div id="pdf-upload-buttons" class="flex items-center gap-2 flex-wrap">
+        <div id="pdf-action-buttons" class="flex items-center gap-2 flex-wrap">
+          <!-- Upload Controls -->
           <label id="label-upload-amfr" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
             Upload AMFR PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('allahMalak', event)" />
@@ -351,6 +354,14 @@
             Upload Continental PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('continental', event)" />
           </label>
+
+          <!-- Delete Controls -->
+          <button type="button" id="btn-delete-amfr" onclick="deleteUploadedPdf('allahMalak')" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
+            Delete AMFR PDF
+          </button>
+          <button type="button" id="btn-delete-continental" onclick="deleteUploadedPdf('continental')" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
+            Delete Continental PDF
+          </button>
         </div>
       </div>
 
@@ -459,6 +470,33 @@
   <!-- APPLICATION SCRIPT (JAVASCRIPT)                                       -->
   <!-- ===================================================================== -->
   <script id="app-js">
+    // =========================================================================
+    // BACKEND CONFIGURATION — EDIT SETTINGS HERE
+    // =========================================================================
+
+    // 1. OUTPUT MODE:
+    //    - "pdf"  : Shows uploaded/hosted PDF if available (falls back to built-in HTML if no PDF exists).
+    //    - "html" : Always shows the built-in HTML menu cards, ignoring uploaded/hosted PDFs.
+    const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
+
+    // 2. BUTTON ACCESS / PERMISSION FLAGS:
+    //    Set any option to `true` to REMOVE button permission & hide it from the front end.
+    //    Set to `false` to ALLOW and show the button on the front end.
+    const BACKEND_ACCESS_CONFIG = {
+      disableBrandAmfrButton: false,        // true = hide AMFR brand switch button
+      disableBrandContinentalButton: false, // true = hide Continental brand switch button
+      disableQrScanButton: false,           // true = hide "QR Code & Scan" button & block modal
+      disablePrevPageButton: false,         // true = hide "‹ Prev" button
+      disableNextPageButton: false,         // true = hide "Next ›" button
+      disableShowAllButton: false,          // true = hide "Show All Pages" button
+      disableUploadAmfrButton: false,       // true = hide "Upload AMFR PDF" button
+      disableUploadContinentalButton: false,// true = hide "Upload Continental PDF" button
+      disableDeleteAmfrButton: false,       // true = hide "Delete AMFR PDF" button
+      disableDeleteContinentalButton: false // true = hide "Delete Continental PDF" button
+    };
+
+    // =========================================================================
+
     const BRANDS = {
       continental: {
         short: "Continental",
@@ -715,18 +753,15 @@
     let showAll = false;
     let customUrl = "";
     const uploadedPdfs = {
-      allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0 },
-      continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0 }
+      allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" },
+      continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" }
+    };
+    const deletedBrands = {
+      allahMalak: false,
+      continental: false
     };
     let stream = null;
     let raf = null;
-
-    // Set false to show Upload buttons; set true after uploading to hide buttons while keeping uploaded PDFs active.
-    const BACKEND_CONFIG = {
-      disableUploadAmfr: true,
-      disableUploadContinental: false,
-      disableQrScanButton: false,
-    };
 
     function openPdfDb() {
       return new Promise((resolve, reject) => {
@@ -777,6 +812,17 @@
         const req = store.get(brand);
         req.onsuccess = () => resolve(req.result || null);
         req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deletePdfFromDb(brand) {
+      const db = await openPdfDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PDF_DB_STORE, "readwrite");
+        const store = tx.objectStore(PDF_DB_STORE);
+        store.delete(brand);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
       });
     }
 
@@ -837,7 +883,7 @@
       }
     }
 
-    function setBrandPdfEntry(key, blob, bytes, name) {
+    function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
       const existing = uploadedPdfs[key];
       if (existing && existing.url && existing.file !== blob) {
         URL.revokeObjectURL(existing.url);
@@ -850,21 +896,41 @@
         pdfDoc: null,
         page: 1,
         totalPages: 0,
-        renderSeq: 0
+        renderSeq: 0,
+        source
+      };
+    }
+
+    function clearBrandPdfEntry(key) {
+      const existing = uploadedPdfs[key];
+      if (existing && existing.url) {
+        URL.revokeObjectURL(existing.url);
+      }
+      uploadedPdfs[key] = {
+        file: null,
+        bytes: null,
+        url: null,
+        name: "",
+        pdfDoc: null,
+        page: 1,
+        totalPages: 0,
+        renderSeq: 0,
+        source: ""
       };
     }
 
     async function loadSavedPdfsFromStorage() {
       const brands = ["allahMalak", "continental"];
       for (const key of brands) {
+        if (deletedBrands[key]) continue;
         try {
-          // Priority 1: Local browser IndexedDB upload (survives even after upload button access is removed)
+          // Priority 1: Local browser IndexedDB upload
           const record = await getPdfFromDb(key);
           if (record && record.blob) {
             const blob = record.blob instanceof Blob
               ? record.blob
               : new Blob([record.blob], { type: record.type || "application/pdf" });
-            setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`);
+            setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
             continue;
           }
 
@@ -872,7 +938,7 @@
           const embeddedData = (typeof EMBEDDED_PDFS !== "undefined" && EMBEDDED_PDFS) ? EMBEDDED_PDFS[key] : "";
           const parsedEmbedded = dataUrlToPdfBlob(embeddedData);
           if (parsedEmbedded) {
-            setBrandPdfEntry(key, parsedEmbedded.blob, parsedEmbedded.bytes, `${key}-embedded.pdf`);
+            setBrandPdfEntry(key, parsedEmbedded.blob, parsedEmbedded.bytes, `${key}-embedded.pdf`, "embedded");
             continue;
           }
 
@@ -881,37 +947,73 @@
           const fetchedHosted = await fetchHostedPdfBlob(hostedUrl);
           if (fetchedHosted) {
             const filename = hostedUrl.split("/").pop() || `${key}-menu.pdf`;
-            setBrandPdfEntry(key, fetchedHosted.blob, fetchedHosted.bytes, filename);
+            setBrandPdfEntry(key, fetchedHosted.blob, fetchedHosted.bytes, filename, "hosted");
             continue;
           }
         } catch (_) {}
       }
     }
 
-    // Strictly controls button visibility and QR modal state without touching uploaded PDFs.
-    function applyBackendFeatureFlags() {
-      const cfg = (typeof BACKEND_CONFIG !== "undefined" && BACKEND_CONFIG && typeof BACKEND_CONFIG === "object")
-        ? BACKEND_CONFIG
-        : {};
-      const amfrUploadEl = document.getElementById("label-upload-amfr");
-      const continentalUploadEl = document.getElementById("label-upload-continental");
-      const uploadGroupEl = document.getElementById("pdf-upload-buttons");
-      const qrScanBtnEl = document.getElementById("btn-qr-scan");
+    // Enforces backend button permissions: if flag is `true`, button is hidden and disabled.
+    function isButtonDisabled(flagName) {
+      return Boolean(
+        typeof BACKEND_ACCESS_CONFIG !== "undefined" &&
+        BACKEND_ACCESS_CONFIG &&
+        BACKEND_ACCESS_CONFIG[flagName] === true
+      );
+    }
 
-      if (amfrUploadEl) {
-        amfrUploadEl.classList.toggle("hidden", Boolean(cfg.disableUploadAmfr));
+    function applyBackendFeatureFlags() {
+      const buttonMappings = [
+        { id: "btn-amfr", flag: "disableBrandAmfrButton" },
+        { id: "btn-continental", flag: "disableBrandContinentalButton" },
+        { id: "btn-qr-scan", flag: "disableQrScanButton" },
+        { id: "btn-prev-page", flag: "disablePrevPageButton" },
+        { id: "btn-next-page", flag: "disableNextPageButton" },
+        { id: "btn-view-all", flag: "disableShowAllButton" },
+        { id: "label-upload-amfr", flag: "disableUploadAmfrButton" },
+        { id: "label-upload-continental", flag: "disableUploadContinentalButton" },
+        { id: "btn-delete-amfr", flag: "disableDeleteAmfrButton" },
+        { id: "btn-delete-continental", flag: "disableDeleteContinentalButton" }
+      ];
+
+      buttonMappings.forEach(({ id, flag }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const disabled = isButtonDisabled(flag);
+        el.classList.toggle("hidden", disabled);
+        if ("disabled" in el) {
+          el.disabled = disabled;
+        }
+        // Disable nested file inputs inside upload labels when permission is removed
+        const nestedInput = el.querySelector("input");
+        if (nestedInput) {
+          nestedInput.disabled = disabled;
+        }
+      });
+
+      // Hide brand switcher wrapper if both brand buttons are disabled
+      const brandGroup = document.getElementById("brand-switcher-group");
+      if (brandGroup) {
+        const bothBrandsHidden =
+          isButtonDisabled("disableBrandAmfrButton") &&
+          isButtonDisabled("disableBrandContinentalButton");
+        brandGroup.classList.toggle("hidden", bothBrandsHidden);
       }
-      if (continentalUploadEl) {
-        continentalUploadEl.classList.toggle("hidden", Boolean(cfg.disableUploadContinental));
+
+      // Hide PDF action buttons wrapper if all 4 upload/delete buttons are disabled
+      const pdfActionGroup = document.getElementById("pdf-action-buttons");
+      if (pdfActionGroup) {
+        const allActionsHidden =
+          isButtonDisabled("disableUploadAmfrButton") &&
+          isButtonDisabled("disableUploadContinentalButton") &&
+          isButtonDisabled("disableDeleteAmfrButton") &&
+          isButtonDisabled("disableDeleteContinentalButton");
+        pdfActionGroup.classList.toggle("hidden", allActionsHidden);
       }
-      if (uploadGroupEl) {
-        const allUploadsHidden = Boolean(cfg.disableUploadAmfr) && Boolean(cfg.disableUploadContinental);
-        uploadGroupEl.classList.toggle("hidden", allUploadsHidden);
-      }
-      if (qrScanBtnEl) {
-        qrScanBtnEl.classList.toggle("hidden", Boolean(cfg.disableQrScanButton));
-      }
-      if (cfg.disableQrScanButton) {
+
+      // Force close QR modal if QR button permission was removed
+      if (isButtonDisabled("disableQrScanButton")) {
         closeQrModal();
       }
     }
@@ -927,10 +1029,12 @@
       txt.textContent = msg;
       el.classList.remove("opacity-0");
       clearTimeout(window._t);
-      window._t = setTimeout(() => el.classList.add("opacity-0"), 2200);
+      window._t = setTimeout(() => el.classList.add("opacity-0"), 2400);
     }
 
     function selectBrand(nextKey) {
+      if (nextKey === "allahMalak" && isButtonDisabled("disableBrandAmfrButton")) return;
+      if (nextKey === "continental" && isButtonDisabled("disableBrandContinentalButton")) return;
       if (!BRANDS[nextKey]) return;
       brandKey = nextKey;
       showAll = false;
@@ -964,7 +1068,7 @@
       }
 
       renderBuiltInPages();
-      syncBrandPdfView();
+      syncOutputView();
       applyBackendFeatureFlags();
     }
 
@@ -973,11 +1077,17 @@
       return Boolean(cur && cur.file);
     }
 
+    function shouldShowPdfOutput(key = brandKey) {
+      const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+      if (mode === "html") return false;
+      return hasUploadedPdf(key);
+    }
+
     function renderPageCard(p, b) {
       if (p.kind === "cover") {
         return `
           <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">
-            <div class="text-xs font-bold uppercase tracking-widest opacity-70">${esc(b.short)} Menu PDF</div>
+            <div class="text-xs font-bold uppercase tracking-widest opacity-70">${esc(b.short)} Menu</div>
             <div class="my-auto space-y-2">
               <h1 class="font-montserrat font-black text-3xl sm:text-4xl" style="color:var(--primary)">${esc(b.name)}</h1>
               <div class="font-urdu text-2xl font-bold" style="color:var(--accent)">${esc(b.urdu)}</div>
@@ -1061,7 +1171,7 @@
       const pageTextEl = document.getElementById("page-text");
       const viewAllBtn = document.getElementById("btn-view-all");
 
-      if (hasUploadedPdf(brandKey)) {
+      if (shouldShowPdfOutput(brandKey)) {
         const cur = uploadedPdfs[brandKey];
         const total = Number(cur.totalPages) || 0;
         const activePage = Math.max(1, total > 0 ? Math.min(total, Number(cur.page) || 1) : (Number(cur.page) || 1));
@@ -1102,7 +1212,7 @@
 
     function goPage(n) {
       showAll = false;
-      if (hasUploadedPdf(brandKey)) {
+      if (shouldShowPdfOutput(brandKey)) {
         const cur = uploadedPdfs[brandKey];
         const requested = Math.max(1, Number(n) || 1);
         cur.page = cur.totalPages > 0 ? Math.min(cur.totalPages, requested) : requested;
@@ -1116,8 +1226,10 @@
     }
 
     function changePage(d) {
+      if (d < 0 && isButtonDisabled("disablePrevPageButton")) return;
+      if (d > 0 && isButtonDisabled("disableNextPageButton")) return;
       showAll = false;
-      if (hasUploadedPdf(brandKey)) {
+      if (shouldShowPdfOutput(brandKey)) {
         const cur = uploadedPdfs[brandKey];
         const basePage = Math.max(1, Number(cur.page) || 1);
         let targetPage = Math.max(1, basePage + Number(d || 0));
@@ -1133,9 +1245,10 @@
     }
 
     function toggleShowAll() {
+      if (isButtonDisabled("disableShowAllButton")) return;
       showAll = !showAll;
       updatePageVisibility();
-      if (hasUploadedPdf(brandKey)) {
+      if (shouldShowPdfOutput(brandKey)) {
         renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
         return;
       }
@@ -1277,13 +1390,13 @@
       }
     }
 
-    function syncBrandPdfView() {
-      const cur = uploadedPdfs[brandKey];
+    function syncOutputView() {
       const builtInEl = document.getElementById("builtin-pages");
       const upBox = document.getElementById("uploaded-pages");
       if (!builtInEl || !upBox) return;
 
-      if (cur && cur.file) {
+      if (shouldShowPdfOutput(brandKey)) {
+        const cur = uploadedPdfs[brandKey];
         builtInEl.classList.add("hidden");
         upBox.classList.remove("hidden");
         renderPdfToStage(brandKey, cur);
@@ -1296,6 +1409,9 @@
     }
 
     async function loadUploadedPdf(targetBrand, e) {
+      if (targetBrand === "allahMalak" && isButtonDisabled("disableUploadAmfrButton")) return;
+      if (targetBrand === "continental" && isButtonDisabled("disableUploadContinentalButton")) return;
+
       const file = e.target.files && e.target.files[0];
       e.target.value = "";
       if (!file || !BRANDS[targetBrand]) return;
@@ -1309,20 +1425,9 @@
         initialBytes = null;
       }
 
-      const prev = uploadedPdfs[targetBrand];
-      if (prev && prev.url) URL.revokeObjectURL(prev.url);
+      deletedBrands[targetBrand] = false;
+      setBrandPdfEntry(targetBrand, file, initialBytes, file.name, "upload");
       showAll = false;
-      const nextEntry = {
-        file,
-        bytes: initialBytes,
-        url: URL.createObjectURL(file),
-        name: file.name,
-        pdfDoc: null,
-        page: 1,
-        totalPages: 0,
-        renderSeq: 0
-      };
-      uploadedPdfs[targetBrand] = nextEntry;
 
       try {
         await savePdfToDb(targetBrand, file, initialBytes);
@@ -1333,9 +1438,35 @@
         applyBrand();
         renderQr();
       } else {
-        syncBrandPdfView();
+        syncOutputView();
       }
       toast(`Uploaded ${BRANDS[targetBrand].short} PDF: ${file.name}`);
+    }
+
+    async function deleteUploadedPdf(targetBrand) {
+      if (targetBrand === "allahMalak" && isButtonDisabled("disableDeleteAmfrButton")) return;
+      if (targetBrand === "continental" && isButtonDisabled("disableDeleteContinentalButton")) return;
+      if (!BRANDS[targetBrand]) return;
+
+      const hadPdf = hasUploadedPdf(targetBrand);
+      deletedBrands[targetBrand] = true;
+      clearBrandPdfEntry(targetBrand);
+
+      try {
+        await deletePdfFromDb(targetBrand);
+      } catch (_) {}
+
+      if (brandKey === targetBrand) {
+        showAll = false;
+        currentPage = 1;
+        syncOutputView();
+      }
+
+      toast(
+        hadPdf
+          ? `Deleted ${BRANDS[targetBrand].short} PDF (switched to built-in HTML)`
+          : `No ${BRANDS[targetBrand].short} PDF to delete`
+      );
     }
 
     function normalizeLink(raw) {
@@ -1347,7 +1478,7 @@
     function getDefaultHostedUrl() {
       if (window.location.protocol === "http:" || window.location.protocol === "https:") {
         const relativePdf = (HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
-        if (relativePdf) {
+        if (relativePdf && !deletedBrands[brandKey] && String(OUTPUT_DISPLAY_MODE).toLowerCase() !== "html") {
           try {
             return new URL(relativePdf, window.location.href).href;
           } catch (_) {}
@@ -1423,6 +1554,7 @@
     }
 
     function openQrModal() {
+      if (isButtonDisabled("disableQrScanButton")) return;
       const m = document.getElementById("qr-modal");
       if (!m) return;
       m.classList.remove("hidden");
@@ -1529,14 +1661,13 @@
       stopCam();
       const lastScanEl = document.getElementById("last-scan");
       if (lastScanEl) lastScanEl.textContent = `Last scan: ${val}`;
-      const cur = uploadedPdfs[brandKey];
-      if (cur && cur.file) {
-        syncBrandPdfView();
+      if (shouldShowPdfOutput(brandKey)) {
+        syncOutputView();
       } else {
         goPage(1);
       }
       closeQrModal();
-      toast("Showing Menu PDF");
+      toast("Showing Menu");
     }
 
     function bindUiControls() {
@@ -1563,6 +1694,7 @@
     window.goPage = goPage;
     window.toggleShowAll = toggleShowAll;
     window.loadUploadedPdf = loadUploadedPdf;
+    window.deleteUploadedPdf = deleteUploadedPdf;
     window.openQrModal = openQrModal;
     window.closeQrModal = closeQrModal;
     window.onQrUrlInput = onQrUrlInput;
