@@ -32,8 +32,8 @@ const EMBEDDED_PDFS = {
 };
 
 const HOSTED_PDF_URLS = {
-  allahMalak: "./amfr-menu.pdf.pdf",
-  continental: "./continental-menu.pdf.pdf"
+  allahMalak: "./amfr-menu.pdf",
+  continental: "./continental-menu.pdf"
 };
 
 /* =======================================================================
