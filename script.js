@@ -33,7 +33,7 @@ const EMBEDDED_PDFS = {
 };
 
 const HOSTED_PDF_URLS = {
-  allahMalak: "./amfr-menu.pdf",
+  allahMalak: "",
   continental: "./continental-menu.pdf"
 };
 
@@ -648,11 +648,37 @@ function clearBrandPdfEntry(key) {
   };
 }
 
+async function tryFetchHostedPdf(key) {
+  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+  if (mode === "html" || deletedBrands[key]) return false;
+  if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
+
+  const relUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS[key]) || "";
+  if (!relUrl) return false;
+
+  try {
+    const resolvedUrl = new URL(relUrl, window.location.href).href;
+    const res = await fetch(resolvedUrl, { cache: "no-store" });
+    if (!res.ok) return false;
+    const buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength === 0) return false;
+    const bytesCopy = new Uint8Array(buf.byteLength);
+    bytesCopy.set(new Uint8Array(buf));
+    const blob = new Blob([bytesCopy], { type: "application/pdf" });
+    const fileName = relUrl.split("/").pop() || `${key}-menu.pdf`;
+    setBrandPdfEntry(key, blob, bytesCopy, fileName, "hosted");
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
   setAmfrDeletedPersisted(false);
   for (const key of brands) {
     clearBrandPdfEntry(key);
+    let loadedFromDb = false;
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -660,8 +686,13 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
+        loadedFromDb = true;
       }
     } catch (_) {}
+
+    if (!loadedFromDb) {
+      await tryFetchHostedPdf(key);
+    }
   }
 }
 
@@ -1487,22 +1518,7 @@ function onScanned(val) {
    4K. EVENT BINDING & APP INITIALIZATION
    ======================================================================= */
 function bindUiControls() {
-  const btnAmfr = document.getElementById("btn-amfr");
-  const btnCont = document.getElementById("btn-continental");
-  if (btnAmfr && !btnAmfr.dataset.bound) {
-    btnAmfr.dataset.bound = "1";
-    btnAmfr.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      selectBrand("allahMalak");
-    });
-  }
-  if (btnCont && !btnCont.dataset.bound) {
-    btnCont.dataset.bound = "1";
-    btnCont.addEventListener("click", (ev) => {
-      ev.preventDefault();
-      selectBrand("continental");
-    });
-  }
+  // Brand buttons already use inline onclick handlers in index.html
 }
 
 window.selectBrand = selectBrand;
