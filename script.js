@@ -514,6 +514,11 @@ let currentPage = 1;
 let showAll = false;
 let customUrl = "";
 
+const uploadedPdfBlobUrls = {
+  allahMalak: "",
+  continental: ""
+};
+
 const uploadedPdfs = {
   allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" },
   continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" }
@@ -617,10 +622,17 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
   if (existing && existing.url && existing.file !== blob) {
     URL.revokeObjectURL(existing.url);
   }
+  const blobUrl = URL.createObjectURL(blob);
+  if (uploadedPdfBlobUrls[key] && uploadedPdfBlobUrls[key] !== blobUrl) {
+    try {
+      URL.revokeObjectURL(uploadedPdfBlobUrls[key]);
+    } catch (_) {}
+  }
+  uploadedPdfBlobUrls[key] = blobUrl;
   uploadedPdfs[key] = {
     file: blob,
     bytes: bytes || null,
-    url: URL.createObjectURL(blob),
+    url: blobUrl,
     name: name || `${key}-menu.pdf`,
     pdfDoc: null,
     page: 1,
@@ -633,7 +645,15 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
 function clearBrandPdfEntry(key) {
   const existing = uploadedPdfs[key];
   if (existing && existing.url) {
-    URL.revokeObjectURL(existing.url);
+    try {
+      URL.revokeObjectURL(existing.url);
+    } catch (_) {}
+  }
+  if (uploadedPdfBlobUrls[key]) {
+    try {
+      URL.revokeObjectURL(uploadedPdfBlobUrls[key]);
+    } catch (_) {}
+    uploadedPdfBlobUrls[key] = "";
   }
   uploadedPdfs[key] = {
     file: null,
@@ -658,7 +678,7 @@ async function tryFetchHostedPdf(key) {
 
   try {
     const resolvedUrl = new URL(relUrl, window.location.href).href;
-    const res = await fetch(resolvedUrl, { cache: "no-store" });
+    const res = await fetch(resolvedUrl);
     if (!res.ok) return false;
     const buf = await res.arrayBuffer();
     if (!buf || buf.byteLength === 0) return false;
@@ -1082,34 +1102,29 @@ function bindMidPageArrows() {
   syncMidArrows();
 }
 
-
 /* =======================================================================
    4I. PDF.JS RENDERING, UPLOAD & DELETE HANDLERS
    ======================================================================= */
 function syncInstantQrWithUploadedPdf(targetBrand, file) {
   if (!file) return;
-  if (typeof uploadedPdfBlobUrls === "object" && uploadedPdfBlobUrls) {
-    if (uploadedPdfBlobUrls[targetBrand]) {
-      try {
-        URL.revokeObjectURL(uploadedPdfBlobUrls[targetBrand]);
-      } catch (_) {}
-    }
-    uploadedPdfBlobUrls[targetBrand] = URL.createObjectURL(file);
+  if (uploadedPdfBlobUrls[targetBrand]) {
+    try {
+      URL.revokeObjectURL(uploadedPdfBlobUrls[targetBrand]);
+    } catch (_) {}
   }
-  if (typeof customUrl !== "undefined") {
-    var activeBlobUrl =
-      typeof uploadedPdfBlobUrls === "object" && uploadedPdfBlobUrls
-        ? uploadedPdfBlobUrls[targetBrand]
-        : "";
-    if (activeBlobUrl) {
-      customUrl = activeBlobUrl;
-      var urlInput =
-        document.getElementById("qr-url-input") ||
-        document.getElementById("qr-payload-url") ||
-        document.querySelector("#qr-modal input[type='url'], #qr-modal input[type='text']");
-      if (urlInput) {
-        urlInput.value = customUrl;
-      }
+  const blobUrl = URL.createObjectURL(file);
+  uploadedPdfBlobUrls[targetBrand] = blobUrl;
+  if (uploadedPdfs[targetBrand]) {
+    uploadedPdfs[targetBrand].url = blobUrl;
+  }
+  if (typeof customUrl !== "undefined" && brandKey === targetBrand) {
+    customUrl = blobUrl;
+    const urlInput =
+      document.getElementById("qr-url-input") ||
+      document.getElementById("qr-payload-url") ||
+      document.querySelector("#qr-modal input[type='url'], #qr-modal input[type='text']");
+    if (urlInput) {
+      urlInput.value = customUrl;
     }
   }
 }
@@ -1174,11 +1189,23 @@ async function renderPdfToStage(targetBrand, pdfData) {
   if (!pdfData.url) {
     pdfData.url = URL.createObjectURL(pdfData.file);
   }
+  if (!uploadedPdfBlobUrls[targetBrand]) {
+    uploadedPdfBlobUrls[targetBrand] = pdfData.url;
+  }
 
   pdfData.renderSeq = (Number(pdfData.renderSeq) || 0) + 1;
   const mySeq = pdfData.renderSeq;
   const requestedModeAll = Boolean(showAll);
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
+
+  // Show immediate feedback so the stage never looks blank while pdf.js renders
+  if (!upBox.querySelector("canvas") && !upBox.querySelector("iframe")) {
+    upBox.innerHTML = `
+      <div class="pdf-sheet-frame">
+        <div class="pdf-sheet-label">Loading PDF menu...</div>
+      </div>
+    `;
+  }
 
   try {
     const pdf = await ensurePdfDocument(pdfData);
@@ -1326,12 +1353,6 @@ async function deleteUploadedPdf(targetBrand) {
   }
   clearBrandPdfEntry(targetBrand);
 
-  if (typeof uploadedPdfBlobUrls === "object" && uploadedPdfBlobUrls && uploadedPdfBlobUrls[targetBrand]) {
-    try {
-      URL.revokeObjectURL(uploadedPdfBlobUrls[targetBrand]);
-    } catch (_) {}
-    delete uploadedPdfBlobUrls[targetBrand];
-  }
   if (typeof customUrl !== "undefined" && brandKey === targetBrand) {
     customUrl = "";
   }
@@ -1357,6 +1378,7 @@ async function deleteUploadedPdf(targetBrand) {
         : `No ${BRANDS[targetBrand].short} PDF to delete`
   );
 }
+
 
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
