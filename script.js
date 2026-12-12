@@ -528,9 +528,6 @@ let stream = null;
 let raf = null;
 
 function isAmfrDeletedPersisted() {
-  try {
-    return window.localStorage.getItem(AMFR_DELETED_STORAGE_KEY) === "true";
-  } catch (_) {}
   return false;
 }
 
@@ -545,7 +542,7 @@ function setAmfrDeletedPersisted(deleted) {
 }
 
 function isAmfrPdfBlocked() {
-  return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted());
+  return false;
 }
 
 function getActiveMenuPages(key = brandKey) {
@@ -615,63 +612,6 @@ async function deletePdfFromDb(brand) {
   });
 }
 
-function hasValidPdfHeader(bytes) {
-  if (!bytes || bytes.byteLength < 5) return false;
-  return (
-    bytes[0] === 0x25 && // %
-    bytes[1] === 0x50 && // P
-    bytes[2] === 0x44 && // D
-    bytes[3] === 0x46 && // F
-    bytes[4] === 0x2d    // -
-  );
-}
-
-function dataUrlToPdfBlob(dataUrl) {
-  const str = String(dataUrl || "").trim();
-  if (!str.startsWith("data:")) return null;
-  const commaIdx = str.indexOf(",");
-  if (commaIdx === -1) return null;
-  const meta = str.slice(5, commaIdx);
-  const payload = str.slice(commaIdx + 1);
-  let bytes;
-  if (/;base64/i.test(meta)) {
-    const bin = atob(payload);
-    bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) {
-      bytes[i] = bin.charCodeAt(i);
-    }
-  } else {
-    const decoded = decodeURIComponent(payload);
-    bytes = new Uint8Array(decoded.length);
-    for (let i = 0; i < decoded.length; i++) {
-      bytes[i] = decoded.charCodeAt(i);
-    }
-  }
-  if (!hasValidPdfHeader(bytes)) return null;
-  return {
-    blob: new Blob([bytes], { type: "application/pdf" }),
-    bytes
-  };
-}
-
-async function fetchHostedPdfBlob(url) {
-  const cleanUrl = String(url || "").trim();
-  if (!cleanUrl || window.location.protocol === "file:") return null;
-  try {
-    const res = await fetch(cleanUrl, { cache: "no-store" });
-    if (!res.ok) return null;
-    const buf = await res.arrayBuffer();
-    const bytes = new Uint8Array(buf);
-    if (!hasValidPdfHeader(bytes)) return null;
-    return {
-      blob: new Blob([bytes], { type: "application/pdf" }),
-      bytes
-    };
-  } catch (_) {
-    return null;
-  }
-}
-
 function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
   const existing = uploadedPdfs[key];
   if (existing && existing.url && existing.file !== blob) {
@@ -710,38 +650,16 @@ function clearBrandPdfEntry(key) {
 
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
+  setAmfrDeletedPersisted(false);
   for (const key of brands) {
-    if (key === "allahMalak" && isAmfrPdfBlocked()) {
-      clearBrandPdfEntry("allahMalak");
-      continue;
-    }
-    if (deletedBrands[key]) continue;
+    clearBrandPdfEntry(key);
     try {
-      // Priority 1: Local browser IndexedDB upload
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
         const blob = record.blob instanceof Blob
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
-        continue;
-      }
-
-      // Priority 2: Embedded Base64 PDF Data URL
-      const embeddedData = (typeof EMBEDDED_PDFS !== "undefined" && EMBEDDED_PDFS) ? EMBEDDED_PDFS[key] : "";
-      const parsedEmbedded = dataUrlToPdfBlob(embeddedData);
-      if (parsedEmbedded) {
-        setBrandPdfEntry(key, parsedEmbedded.blob, parsedEmbedded.bytes, `${key}-embedded.pdf`, "embedded");
-        continue;
-      }
-
-      // Priority 3: Hosted PDF file on GitHub Pages / HTTP server
-      const hostedUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS) ? HOSTED_PDF_URLS[key] : "";
-      const fetchedHosted = await fetchHostedPdfBlob(hostedUrl);
-      if (fetchedHosted) {
-        const filename = hostedUrl.split("/").pop() || `${key}-menu.pdf`;
-        setBrandPdfEntry(key, fetchedHosted.blob, fetchedHosted.bytes, filename, "hosted");
-        continue;
       }
     } catch (_) {}
   }
