@@ -1117,7 +1117,7 @@ async function ensurePdfDocument(pdfData) {
 
 async function renderSinglePdfPageElement(pdf, pageNum, totalPages) {
   const page = await pdf.getPage(pageNum);
-  const vp = page.getViewport({ scale: 1.25 });
+  const vp = page.getViewport({ scale: 1.0 });
 
   const frame = document.createElement("div");
   frame.className = "pdf-sheet-frame";
@@ -1612,6 +1612,7 @@ window.simulateScanOpenPdf = simulateScanOpenPdf;
 bindUiControls();
 bindMidPageArrows();
 applyBrand();
+
 loadSavedPdfsFromStorage().finally(() => {
   applyBrand();
   renderQr();
