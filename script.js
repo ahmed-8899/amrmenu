@@ -1029,9 +1029,8 @@ function getDefaultHostedUrl() {
 }
 
 function getQrPayload() {
-  // Always prefer a real http/https URL so phone cameras can open it directly
   var customLink = normalizeLink(customUrl);
-  if (customLink && /^https?:\/\//i.test(customLink)) {
+  if (customLink) {
     return customLink;
   }
   var hosted = getDefaultHostedUrl();
@@ -1051,6 +1050,11 @@ function renderQr() {
   var qrLabelEl = document.getElementById("qr-label");
   if (qrLabelEl) qrLabelEl.textContent = b.name + " " + b.urdu;
 
+  var urlInput = document.getElementById("qr-url-input");
+  if (urlInput && document.activeElement !== urlInput && customUrl) {
+    urlInput.value = customUrl;
+  }
+
   var payload = getQrPayload();
   var isShareableLink = /^https?:\/\//i.test(payload);
 
@@ -1060,23 +1064,25 @@ function renderQr() {
   }
 
   var typeNote = document.getElementById("qr-type-note");
-  if (typeNote) {
-    typeNote.textContent = isShareableLink
-      ? "Phone-ready link active: " + payload
-      : "Local preview only: open on your live https:// site or paste a public https:// PDF link above for phone scanning.";
-  }
 
   var canvas = document.getElementById("qr-canvas");
   if (!canvas) return;
 
+  var baseSize = 240;
+  canvas.width = baseSize;
+  canvas.height = baseSize;
+
   var ctx = canvas.getContext("2d");
   var fg = "#000000";
-  var targetSize = Number(canvas.getAttribute("width")) || canvas.width || 240;
-
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  if (!payload) return;
+  if (!payload) {
+    if (typeNote) {
+      typeNote.textContent = "Enter a public https:// link above to generate a QR code.";
+    }
+    return;
+  }
 
   if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
     try {
@@ -1084,7 +1090,7 @@ function renderQr() {
         canvas,
         payload,
         {
-          width: targetSize,
+          width: baseSize,
           margin: 4,
           color: {
             dark: fg,
@@ -1093,13 +1099,24 @@ function renderQr() {
         },
         function (err) {
           if (err) {
-            console.warn("QR render warning:", err.message || err);
+            if (typeNote) {
+              typeNote.textContent = "QR error: " + (err.message || err);
+            }
+            return;
+          }
+          if (typeNote) {
+            typeNote.textContent = isShareableLink
+              ? "Phone-ready link active: " + payload
+              : "Local preview only: open on your live https:// site or paste a public https:// PDF link above for phone scanning.";
           }
         }
       );
       return;
     } catch (err) {
-      console.warn("QR render fallback:", err.message || err);
+      if (typeNote) {
+        typeNote.textContent = "QR error: " + (err.message || err);
+      }
+      return;
     }
   }
 
@@ -1108,28 +1125,36 @@ function renderQr() {
       var tempHost = document.createElement("div");
       new window.QRCode(tempHost, {
         text: payload,
-        width: targetSize,
+        width: baseSize,
         colorDark: fg,
         colorLight: "#FFFFFF"
       });
       var generatedImg = tempHost.querySelector("img");
       if (generatedImg) {
         var drawFromImg = function () {
-          canvas.width = targetSize;
-          canvas.height = targetSize;
+          canvas.width = baseSize;
+          canvas.height = baseSize;
           ctx.fillStyle = "#FFFFFF";
-          ctx.fillRect(0, 0, targetSize, targetSize);
-          ctx.drawImage(generatedImg, 0, 0, targetSize, targetSize);
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(generatedImg, 0, 0, canvas.width, canvas.height);
         };
         if (generatedImg.complete) {
           drawFromImg();
         } else {
           generatedImg.onload = drawFromImg;
         }
+        if (typeNote) {
+          typeNote.textContent = isShareableLink
+            ? "Phone-ready link active: " + payload
+            : "Local preview only: open on your live https:// site or paste a public https:// PDF link above for phone scanning.";
+        }
         return;
       }
     } catch (err) {
-      console.warn("QR constructor fallback failed:", err.message || err);
+      if (typeNote) {
+        typeNote.textContent = "QR error: " + (err.message || err);
+      }
+      return;
     }
   }
 
@@ -1150,6 +1175,11 @@ function renderQr() {
             }
           }
         }
+        if (typeNote) {
+          typeNote.textContent = isShareableLink
+            ? "Phone-ready link active: " + payload
+            : "Local preview only: open on your live https:// site or paste a public https:// PDF link above for phone scanning.";
+        }
         return;
       } catch (e) {}
     }
@@ -1157,7 +1187,8 @@ function renderQr() {
 }
 
 function onQrUrlInput(v) {
-  customUrl = v || "";
+  var inputEl = document.getElementById("qr-url-input");
+  customUrl = String((inputEl ? inputEl.value : v) || "").trim();
   renderQr();
 }
 
