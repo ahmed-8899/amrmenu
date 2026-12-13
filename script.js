@@ -22,7 +22,7 @@ const BACKEND_ACCESS_CONFIG = {
   allowUploadContinentalButton: false,
   allowDeleteAmfrButton: false,
   allowDeleteContinentalButton: false
-};
+}; 
 
 
 // 3. HOSTED & EMBEDDED PDF FILES (Optional):
