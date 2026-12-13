@@ -22,20 +22,22 @@ const BACKEND_ACCESS_CONFIG = {
   allowUploadContinentalButton: false,
   allowDeleteAmfrButton: false,
   allowDeleteContinentalButton: false
-}; 
-
+};
 
 // 3. HOSTED & EMBEDDED PDF FILES (Optional):
+//    - LIVE_BASE_URL: Used as fallback when opened via file:// or local preview.
 //    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
 //    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
+const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
+
 const EMBEDDED_PDFS = {
   allahMalak: "",
   continental: ""
 };
 
 const HOSTED_PDF_URLS = {
-  allahMalak: "",
-  continental: "./continental-menu.pdf"
+  allahMalak: "./amfr-menu_5.pdf",
+  continental: "./continental-menu_5.pdf"
 };
 
 
@@ -1028,20 +1030,28 @@ function getUploadedPdfLink() {
 }
 
 function getDefaultHostedUrl() {
+  var relativePdf = (HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
+  var pdfAllowed =
+    relativePdf &&
+    !deletedBrands[brandKey] &&
+    !(brandKey === "allahMalak" && isAmfrPdfBlocked()) &&
+    String(OUTPUT_DISPLAY_MODE).toLowerCase() !== "html";
+
   if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-    var relativePdf = (HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
-    if (
-      relativePdf &&
-      !deletedBrands[brandKey] &&
-      !(brandKey === "allahMalak" && isAmfrPdfBlocked()) &&
-      String(OUTPUT_DISPLAY_MODE).toLowerCase() !== "html"
-    ) {
+    if (pdfAllowed) {
       try {
         return new URL(relativePdf, window.location.href).href;
       } catch (e) {}
     }
     return window.location.href.split("#")[0];
   }
+
+  if (pdfAllowed && typeof LIVE_BASE_URL === "string" && LIVE_BASE_URL.trim()) {
+    try {
+      return new URL(relativePdf, LIVE_BASE_URL.trim()).href;
+    } catch (e) {}
+  }
+
   return "";
 }
 
