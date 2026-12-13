@@ -715,9 +715,15 @@ async function loadSavedPdfsFromStorage() {
     if (!loadedFromDb) {
       await tryFetchHostedPdf(key);
     }
+
+    if (shouldShowPdfOutput(key) && uploadedPdfs[key]?.file) {
+      try {
+        await ensurePdfDocument(uploadedPdfs[key]);
+        await renderPdfToStage(key, uploadedPdfs[key]);
+      } catch (_) {}
+    }
   }
 }
-
 
 /* =======================================================================
    4I. PDF.JS RENDERING, UPLOAD & DELETE HANDLERS
@@ -1368,7 +1374,6 @@ applyBrand();
 renderQr();
 
 loadSavedPdfsFromStorage().finally(() => {
-  const activeBrand = typeof currentBrand !== "undefined" ? currentBrand : "continental";
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
