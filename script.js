@@ -1008,6 +1008,27 @@ async function deleteUploadedPdf(targetBrand) {
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
+function applyQrQueryParamsOnLoad() {
+  try {
+    var params = new URLSearchParams(window.location.search || "");
+    var qBrand = String(params.get("brand") || "").trim().toLowerCase();
+    if (qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") {
+      if (isButtonAllowed("allowBrandAmfrButton")) {
+        brandKey = "allahMalak";
+      }
+    } else if (qBrand === "continental") {
+      if (isButtonAllowed("allowBrandContinentalButton")) {
+        brandKey = "continental";
+      }
+    }
+
+    var qPdf = String(params.get("pdf") || "").trim();
+    if (qPdf) {
+      customUrl = normalizeLink(qPdf);
+    }
+  } catch (_) {}
+}
+
 function normalizeLink(raw) {
   var cleaned = String(raw || "").trim();
   if (!cleaned) return "";
@@ -1428,6 +1449,7 @@ bindMidPageArrows();
 
 
 loadSavedPdfsFromStorage().finally(() => {
+  applyQrQueryParamsOnLoad();
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
