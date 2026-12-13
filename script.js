@@ -1368,10 +1368,11 @@ applyBrand();
 renderQr();
 
 loadSavedPdfsFromStorage().finally(() => {
+  const activeBrand = typeof currentBrand !== "undefined" ? currentBrand : "continental";
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
-  
+
   if (shouldShowPdfOutput(brandKey) && uploadedPdfs[brandKey]?.file) {
     renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
   }
