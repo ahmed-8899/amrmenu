@@ -24,6 +24,7 @@ const BACKEND_ACCESS_CONFIG = {
   allowDeleteContinentalButton: false
 };
 
+
 // 3. HOSTED & EMBEDDED PDF FILES (Optional):
 //    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
 //    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
