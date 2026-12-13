@@ -36,8 +36,8 @@ const EMBEDDED_PDFS = {
 };
 
 const HOSTED_PDF_URLS = {
-  allahMalak: "./amfr-menu_5.pdf",
-  continental: "./continental-menu_5.pdf"
+  allahMalak: "./amfr-menu.pdf",
+  continental: "./continental-menu.pdf"
 };
 
 
@@ -1474,8 +1474,7 @@ bindUiControls();
 bindMidPageArrows();
 
 
-loadSavedPdfsFromStorage().finally(async() => {
-  await applyQrQueryParamsOnLoad();
+loadSavedPdfsFromStorage().finally(() => {
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
