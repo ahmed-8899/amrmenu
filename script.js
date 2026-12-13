@@ -1009,6 +1009,7 @@ async function deleteUploadedPdf(targetBrand) {
 function normalizeLink(raw) {
   var cleaned = String(raw || "").trim();
   if (!cleaned) return "";
+  if (/^data:application\/pdf/i.test(cleaned)) return cleaned;
   return /^https?:\/\//i.test(cleaned) ? cleaned : "https://" + cleaned;
 }
 
@@ -1318,10 +1319,69 @@ function simulateScanOpenPdf() {
   onScanned(getQrPayload());
 }
 
-function onScanned(val) {
+async function loadPdfFromScannedUrl(scannedUrl) {
+  try {
+    var res = await fetch(scannedUrl);
+    if (!res.ok) return false;
+    var buf = await res.arrayBuffer();
+    if (!buf || buf.byteLength === 0) return false;
+    var bytesCopy = new Uint8Array(buf.byteLength);
+    bytesCopy.set(new Uint8Array(buf));
+    var blob = new Blob([bytesCopy], { type: "application/pdf" });
+    var fileName = (scannedUrl.split("/").pop() || (brandKey + "-menu.pdf")).split("?")[0];
+    deletedBrands[brandKey] = false;
+    if (brandKey === "allahMalak") {
+      setAmfrDeletedPersisted(false);
+    }
+    setBrandPdfEntry(brandKey, blob, bytesCopy, fileName, "qr-scan");
+    showAll = false;
+    currentPage = 1;
+    syncOutputView();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+async function onScanned(val) {
   stopCam();
+  var cleaned = String(val || "").trim();
   var lastScanEl = document.getElementById("last-scan");
-  if (lastScanEl) lastScanEl.textContent = "Last scan: " + val;
+  if (lastScanEl) lastScanEl.textContent = "Last scan: " + cleaned;
+
+  if (/^https?:\/\//i.test(cleaned)) {
+    if (/\.pdf(\?|#|$)/i.test(cleaned)) {
+      var loaded = await loadPdfFromScannedUrl(cleaned);
+      if (loaded) {
+        closeQrModal();
+        toast("Loaded scanned PDF");
+        return;
+      }
+    }
+    window.open(cleaned, "_blank", "noopener,noreferrer");
+    closeQrModal();
+    toast("Opened scanned menu link");
+    return;
+  }
+
+  if (/^data:application\/pdf/i.test(cleaned)) {
+    try {
+      var res = await fetch(cleaned);
+      var blob = await res.blob();
+      var buf = await blob.arrayBuffer();
+      var bytesCopy = new Uint8Array(buf.byteLength);
+      bytesCopy.set(new Uint8Array(buf));
+      deletedBrands[brandKey] = false;
+      setBrandPdfEntry(brandKey, blob, bytesCopy, brandKey + "-scanned.pdf", "qr-scan");
+      showAll = false;
+      currentPage = 1;
+      syncOutputView();
+      closeQrModal();
+      toast("Loaded scanned PDF");
+      return;
+    } catch (_) {}
+  }
+
   if (shouldShowPdfOutput(brandKey)) {
     syncOutputView();
   } else {
@@ -1330,7 +1390,6 @@ function onScanned(val) {
   closeQrModal();
   toast("Showing Menu");
 }
-
 
 /* =======================================================================
    4K. EVENT BINDING & APP INITIALIZATION
