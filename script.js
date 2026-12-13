@@ -1008,7 +1008,7 @@ async function deleteUploadedPdf(targetBrand) {
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
-function applyQrQueryParamsOnLoad() {
+async function applyQrQueryParamsOnLoad() {
   try {
     var params = new URLSearchParams(window.location.search || "");
     var qBrand = String(params.get("brand") || "").trim().toLowerCase();
@@ -1024,7 +1024,9 @@ function applyQrQueryParamsOnLoad() {
 
     var qPdf = String(params.get("pdf") || "").trim();
     if (qPdf) {
-      customUrl = normalizeLink(qPdf);
+      var pdfUrl = normalizeLink(qPdf);
+      customUrl = pdfUrl;
+      await loadPdfFromScannedUrl(pdfUrl);
     }
   } catch (_) {}
 }
@@ -1033,6 +1035,13 @@ function normalizeLink(raw) {
   var cleaned = String(raw || "").trim();
   if (!cleaned) return "";
   if (/^data:application\/pdf/i.test(cleaned)) return cleaned;
+  if (/^(?:\.\/|\.\.\/|\/)/.test(cleaned)) {
+    try {
+      return new URL(cleaned, window.location.href).href;
+    } catch (_) {
+      return cleaned;
+    }
+  }
   return /^https?:\/\//i.test(cleaned) ? cleaned : "https://" + cleaned;
 }
 
@@ -1381,14 +1390,31 @@ async function onScanned(val) {
   if (lastScanEl) lastScanEl.textContent = "Last scan: " + cleaned;
 
   if (/^https?:\/\//i.test(cleaned)) {
-    if (/\.pdf(\?|#|$)/i.test(cleaned)) {
-      var loaded = await loadPdfFromScannedUrl(cleaned);
+    var targetPdfUrl = "";
+    try {
+      var parsed = new URL(cleaned);
+      var paramPdf = parsed.searchParams.get("pdf");
+      if (paramPdf) {
+        targetPdfUrl = new URL(paramPdf, parsed.href).href;
+      } else if (/\.pdf$/i.test(parsed.pathname)) {
+        targetPdfUrl = parsed.href;
+      }
+    } catch (_) {
+      if (/\.pdf(\?|#|$)/i.test(cleaned)) {
+        targetPdfUrl = cleaned;
+      }
+    }
+
+    if (targetPdfUrl) {
+      var loaded = await loadPdfFromScannedUrl(targetPdfUrl);
       if (loaded) {
         closeQrModal();
         toast("Loaded scanned PDF");
         return;
       }
+      toast("Could not load PDF from link; opening link");
     }
+
     window.open(cleaned, "_blank", "noopener,noreferrer");
     closeQrModal();
     toast("Opened scanned menu link");
@@ -1448,8 +1474,8 @@ bindUiControls();
 bindMidPageArrows();
 
 
-loadSavedPdfsFromStorage().finally(() => {
-  applyQrQueryParamsOnLoad();
+loadSavedPdfsFromStorage().finally(async() => {
+  await applyQrQueryParamsOnLoad();
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
