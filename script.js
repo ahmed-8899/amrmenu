@@ -19,7 +19,7 @@ const BACKEND_ACCESS_CONFIG = {
   allowNextPageButton: true,
   allowShowAllButton: true,
   allowUploadAmfrButton: false,
-  allowUploadContinentalButton: true,
+  allowUploadContinentalButton: false,
   allowDeleteAmfrButton: false,
   allowDeleteContinentalButton: false
 };
@@ -700,6 +700,7 @@ async function loadSavedPdfsFromStorage() {
   setAmfrDeletedPersisted(false);
   for (const key of brands) {
     clearBrandPdfEntry(key);
+    let loaded = false;
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -707,8 +708,13 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
+        loaded = true;
       }
     } catch (_) {}
+
+    if (!loaded) {
+      await tryFetchHostedPdf(key);
+    }
   }
 }
 
@@ -727,7 +733,6 @@ function syncInstantQrWithUploadedPdf(targetBrand, file) {
   if (uploadedPdfs[targetBrand]) {
     uploadedPdfs[targetBrand].url = blobUrl;
   }
-  // Only set customUrl automatically if it is currently empty; keep live public URLs intact for phone scans
   if (typeof customUrl !== "undefined" && !customUrl && brandKey === targetBrand) {
     customUrl = blobUrl;
   }
@@ -786,7 +791,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
       return pdfData.pageCache.get(pNum);
     }
     const page = await pdf.getPage(pNum);
-    const vp = page.getViewport({ scale: 1.0 });
+    const vp = page.getViewport({ scale: 0.90 });
 
     const frame = document.createElement("div");
     frame.className = "pdf-sheet-frame";
@@ -921,9 +926,6 @@ function syncOutputView() {
 }
 
 async function loadUploadedPdf(targetBrand, e) {
-  if (targetBrand === "allahMalak" && !isButtonAllowed("allowUploadAmfrButton")) return;
-  if (targetBrand === "continental" && !isButtonAllowed("allowUploadContinentalButton")) return;
-
   const file = e.target.files && e.target.files[0];
   e.target.value = "";
   if (!file || !BRANDS[targetBrand]) return;
@@ -966,8 +968,6 @@ async function loadUploadedPdf(targetBrand, e) {
 }
 
 async function deleteUploadedPdf(targetBrand) {
-  if (targetBrand === "allahMalak" && !isButtonAllowed("allowDeleteAmfrButton")) return;
-  if (targetBrand === "continental" && !isButtonAllowed("allowDeleteContinentalButton")) return;
   if (!BRANDS[targetBrand]) return;
 
   const hadPdf = hasUploadedPdf(targetBrand);
@@ -1002,7 +1002,6 @@ async function deleteUploadedPdf(targetBrand) {
         : `No ${BRANDS[targetBrand].short} PDF to delete`
   );
 }
-
 
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
@@ -1357,8 +1356,7 @@ window.simulateScanOpenPdf = simulateScanOpenPdf;
 
 bindUiControls();
 bindMidPageArrows();
-applyBrand();
-renderQr();
+
 
 loadSavedPdfsFromStorage().finally(() => {
   applyBrand();
@@ -1504,9 +1502,6 @@ function hasUploadedPdf(key = brandKey) {
 function shouldShowPdfOutput(key = brandKey) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html") return false;
-  if (key === "allahMalak" && isAmfrPdfBlocked()) {
-    return false;
-  }
   return hasUploadedPdf(key);
 }
 
