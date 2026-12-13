@@ -18,7 +18,7 @@ const BACKEND_ACCESS_CONFIG = {
   allowPrevPageButton: true,
   allowNextPageButton: true,
   allowShowAllButton: true,
-  allowUploadAmfrButton: false,
+  allowUploadAmfrButton: true,
   allowUploadContinentalButton: false,
   allowDeleteAmfrButton: false,
   allowDeleteContinentalButton: false
@@ -1368,6 +1368,7 @@ renderQr();
 
 loadSavedPdfsFromStorage().finally(() => {
   applyBrand();
+  applyBackendFeatureFlags();
   renderQr();
 });
 
