@@ -19,7 +19,7 @@ const BACKEND_ACCESS_CONFIG = {
   allowNextPageButton: true,
   allowShowAllButton: true,
   allowUploadAmfrButton: false,
-  allowUploadContinentalButton: false,
+  allowUploadContinentalButton: true,
   allowDeleteAmfrButton: false,
   allowDeleteContinentalButton: false
 };
@@ -700,7 +700,6 @@ async function loadSavedPdfsFromStorage() {
   setAmfrDeletedPersisted(false);
   for (const key of brands) {
     clearBrandPdfEntry(key);
-    let loadedFromDb = false;
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -708,20 +707,8 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
-        loadedFromDb = true;
       }
     } catch (_) {}
-
-    if (!loadedFromDb) {
-      await tryFetchHostedPdf(key);
-    }
-
-    if (shouldShowPdfOutput(key) && uploadedPdfs[key]?.file) {
-      try {
-        await ensurePdfDocument(uploadedPdfs[key]);
-        await renderPdfToStage(key, uploadedPdfs[key]);
-      } catch (_) {}
-    }
   }
 }
 
@@ -1377,10 +1364,7 @@ loadSavedPdfsFromStorage().finally(() => {
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
-
-  if (shouldShowPdfOutput(brandKey) && uploadedPdfs[brandKey]?.file) {
-    renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
-  }
+  syncOutputView();
 });
 
 
