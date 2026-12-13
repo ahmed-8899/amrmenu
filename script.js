@@ -14,7 +14,7 @@ const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
   allowBrandContinentalButton: true,
-  allowQrScanButton: false,
+  allowQrScanButton: true,
   allowPrevPageButton: true,
   allowNextPageButton: true,
   allowShowAllButton: true,
