@@ -1371,6 +1371,10 @@ loadSavedPdfsFromStorage().finally(() => {
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
+  
+  if (shouldShowPdfOutput(brandKey) && uploadedPdfs[brandKey]?.file) {
+    renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
+  }
 });
 
 
