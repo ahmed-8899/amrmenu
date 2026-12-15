@@ -2006,7 +2006,7 @@ async function onScanned(val) {
 /* =======================================================================
    4K. EVENT BINDING & FAST APP INITIALIZATION
    ======================================================================= */
- function bindUiControls() {
+   function bindUiControls() {
 }
 
 window.selectBrand = selectBrand;
@@ -2024,6 +2024,22 @@ window.stopCam = stopCam;
 window.scanImageFile = scanImageFile;
 window.simulateScanOpenPdf = simulateScanOpenPdf;
 
+async function loadRemoteButtonPermissions() {
+  try {
+    const res = await fetch(`./config.json?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) return;
+    const remoteFlags = await res.json();
+    if (!remoteFlags || typeof remoteFlags !== "object") return;
+
+    if (typeof BACKEND_ACCESS_CONFIG === "object" && BACKEND_ACCESS_CONFIG !== null) {
+      Object.assign(BACKEND_ACCESS_CONFIG, remoteFlags);
+    }
+    applyBackendFeatureFlags();
+  } catch (_) {
+    applyBackendFeatureFlags();
+  }
+}
+
 function initMenuApp() {
   try {
     bindUiControls();
@@ -2032,6 +2048,7 @@ function initMenuApp() {
   } catch (_) {}
 
   Promise.all([
+    loadRemoteButtonPermissions().catch(function () {}),
     loadSavedPdfsFromStorage().catch(function () {}),
     Promise.resolve().then(function () {
       if (typeof applyQrQueryParamsOnLoad === "function") {

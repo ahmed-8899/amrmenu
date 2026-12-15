@@ -1,0 +1,12 @@
+{
+  "allowBrandAmfrButton": true,
+  "allowBrandContinentalButton": true,
+  "allowQrScanButton": true,
+  "allowPrevPageButton": true,
+  "allowNextPageButton": true,
+  "allowShowAllButton": true,
+  "allowUploadAmfrButton": false,
+  "allowUploadContinentalButton": false,
+  "allowDeleteAmfrButton": false,
+  "allowDeleteContinentalButton": false
+}
