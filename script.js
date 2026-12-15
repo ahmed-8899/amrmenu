@@ -502,8 +502,7 @@ const BRAND_MENUS = {
   allahMalak: AMFR_MENU_PAGES
 };
 
-// Section 4E
-
+// Section $ E Strats from here 
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
@@ -720,8 +719,7 @@ async function loadSavedPdfsFromStorage() {
   }
 }
 
-
-// Section f strats from here
+// section f starts from here 
 function isButtonAllowed(permissionName) {
   if (
     typeof BACKEND_ACCESS_CONFIG === "undefined" ||
@@ -1101,9 +1099,8 @@ function bindMidPageArrows() {
   syncMidArrows();
 }
 
-
 /* =======================================================================
-   4I. PDF.JS RENDERING, UPLOAD & DELETE HANDLERS
+   4I. FAST PDF RENDERING & QR OUTPUT SYNC
    ======================================================================= */
 function syncInstantQrWithUploadedPdf(targetBrand, file) {
   if (!file) return;
@@ -1144,11 +1141,81 @@ async function ensurePdfDocument(pdfData) {
   window.pdfjsLib.GlobalWorkerOptions.workerSrc =
     "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
   const dataCopy = await getPdfBytes(pdfData);
-  const loadingTask = window.pdfjsLib.getDocument({ data: dataCopy });
+  const loadingTask = window.pdfjsLib.getDocument({
+    data: dataCopy,
+    disableAutoFetch: false,
+    disableStream: false
+  });
   const doc = await loadingTask.promise;
   pdfData.pdfDoc = doc;
   pdfData.totalPages = Number(doc.numPages) || 0;
   return doc;
+}
+
+async function buildPdfPageFrame(pdf, pdfData, pNum, totalPages) {
+  if (!pdfData.pageCache) {
+    pdfData.pageCache = new Map();
+  }
+  if (pdfData.pageCache.has(pNum)) {
+    return pdfData.pageCache.get(pNum);
+  }
+  if (!pdfData.pageRenderPromises) {
+    pdfData.pageRenderPromises = new Map();
+  }
+  if (pdfData.pageRenderPromises.has(pNum)) {
+    return pdfData.pageRenderPromises.get(pNum);
+  }
+
+  const renderPromise = (async () => {
+    try {
+      const page = await pdf.getPage(pNum);
+      const vp = page.getViewport({ scale: 0.85 });
+
+      const frame = document.createElement("div");
+      frame.className = "pdf-sheet-frame";
+      frame.setAttribute("data-pdf-page", String(pNum));
+
+      const label = document.createElement("div");
+      label.className = "pdf-sheet-label";
+      label.textContent = totalPages > 0 ? `Page ${pNum} of ${totalPages}` : `Page ${pNum}`;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(vp.width));
+      canvas.height = Math.max(1, Math.floor(vp.height));
+      canvas.className = "mx-auto block rounded-xl bg-white max-w-full h-auto";
+
+      const ctx = canvas.getContext("2d", { alpha: false });
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      frame.appendChild(label);
+      frame.appendChild(canvas);
+      pdfData.pageCache.set(pNum, frame);
+      return frame;
+    } finally {
+      pdfData.pageRenderPromises.delete(pNum);
+    }
+  })();
+
+  pdfData.pageRenderPromises.set(pNum, renderPromise);
+  return renderPromise;
+}
+
+function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
+  if (!pdf || !pdfData || totalPages <= 1) return;
+  if (pdfData._backgroundPreRenderStarted) return;
+  pdfData._backgroundPreRenderStarted = true;
+
+  (async () => {
+    for (let pNum = 1; pNum <= totalPages; pNum++) {
+      if (pNum === skipPage) continue;
+      if (!pdfData.pageCache || !pdfData.pageCache.has(pNum)) {
+        try {
+          await buildPdfPageFrame(pdf, pdfData, pNum, totalPages);
+        } catch (_) {}
+        await new Promise((r) => setTimeout(r, 25));
+      }
+    }
+  })();
 }
 
 async function renderPdfToStage(targetBrand, pdfData) {
@@ -1170,52 +1237,33 @@ async function renderPdfToStage(targetBrand, pdfData) {
   const requestedModeAll = Boolean(showAll);
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
 
-  async function renderPageFrame(pdf, pNum, totalPages) {
-    if (pdfData.pageCache.has(pNum)) {
-      return pdfData.pageCache.get(pNum);
-    }
-    const page = await pdf.getPage(pNum);
-    const vp = page.getViewport({ scale: 0.90 });
-
-    const frame = document.createElement("div");
-    frame.className = "pdf-sheet-frame";
-    frame.setAttribute("data-pdf-page", String(pNum));
-
-    const label = document.createElement("div");
-    label.className = "pdf-sheet-label";
-    label.textContent = totalPages > 0 ? `Page ${pNum} of ${totalPages}` : `Page ${pNum}`;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(vp.width));
-    canvas.height = Math.max(1, Math.floor(vp.height));
-    canvas.className = "mx-auto block rounded-xl bg-white max-w-full h-auto";
-
-    const ctx = canvas.getContext("2d");
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
-    frame.appendChild(label);
-    frame.appendChild(canvas);
-    pdfData.pageCache.set(pNum, frame);
-    return frame;
-  }
-
   if (!requestedModeAll && pdfData.pageCache.has(requestedPage)) {
     const cachedFrame = pdfData.pageCache.get(requestedPage);
     upBox.innerHTML = "";
     upBox.appendChild(cachedFrame);
     updatePageVisibility();
-    if (pdfData.pdfDoc && pdfData.totalPages > requestedPage) {
-      renderPageFrame(pdfData.pdfDoc, requestedPage + 1, pdfData.totalPages).catch(() => {});
+    if (pdfData.pdfDoc && pdfData.totalPages > 1) {
+      preRenderRemainingPdfPages(pdfData.pdfDoc, pdfData, pdfData.totalPages, requestedPage);
     }
     return;
   }
 
-  if (!upBox.querySelector("canvas") && !upBox.querySelector("iframe")) {
-    upBox.innerHTML = `
-      <div class="pdf-sheet-frame">
-        <div class="pdf-sheet-label">Loading PDF menu...</div>
-      </div>
-    `;
+  if (requestedModeAll && pdfData.totalPages > 0) {
+    let allCached = true;
+    for (let pNum = 1; pNum <= pdfData.totalPages; pNum++) {
+      if (!pdfData.pageCache.has(pNum)) {
+        allCached = false;
+        break;
+      }
+    }
+    if (allCached) {
+      upBox.innerHTML = "";
+      for (let pNum = 1; pNum <= pdfData.totalPages; pNum++) {
+        upBox.appendChild(pdfData.pageCache.get(pNum));
+      }
+      updatePageVisibility();
+      return;
+    }
   }
 
   try {
@@ -1229,39 +1277,42 @@ async function renderPdfToStage(targetBrand, pdfData) {
       if (brandKey !== targetBrand || uploadedPdfs[targetBrand] !== pdfData) return;
       updatePageVisibility();
 
-      const pagesToRender = [];
       if (requestedModeAll) {
+        const frag = document.createDocumentFragment();
         for (let pNum = 1; pNum <= total; pNum++) {
-          pagesToRender.push(pNum);
+          const frame = await buildPdfPageFrame(pdf, pdfData, pNum, total);
+          if (
+            brandKey !== targetBrand ||
+            uploadedPdfs[targetBrand] !== pdfData ||
+            pdfData.renderSeq !== mySeq ||
+            !showAll
+          ) {
+            return;
+          }
+          frag.appendChild(frame);
         }
-      } else {
-        pagesToRender.push(clampedPage);
+        upBox.innerHTML = "";
+        upBox.appendChild(frag);
+        updatePageVisibility();
+        return;
       }
 
-      const renderedFrames = [];
-      for (let i = 0; i < pagesToRender.length; i++) {
-        const pNum = pagesToRender[i];
-        const frame = await renderPageFrame(pdf, pNum, total);
-        renderedFrames.push(frame);
-      }
-
+      const firstFrame = await buildPdfPageFrame(pdf, pdfData, clampedPage, total);
       if (
         brandKey !== targetBrand ||
         uploadedPdfs[targetBrand] !== pdfData ||
         pdfData.renderSeq !== mySeq ||
-        Boolean(showAll) !== requestedModeAll
+        Boolean(showAll)
       ) {
         return;
       }
 
       upBox.innerHTML = "";
-      for (let i = 0; i < renderedFrames.length; i++) {
-        upBox.appendChild(renderedFrames[i]);
-      }
+      upBox.appendChild(firstFrame);
       updatePageVisibility();
 
-      if (!requestedModeAll && clampedPage < total) {
-        renderPageFrame(pdf, clampedPage + 1, total).catch(() => {});
+      if (total > 1) {
+        preRenderRemainingPdfPages(pdf, pdfData, total, clampedPage);
       }
       return;
     }
@@ -1386,6 +1437,7 @@ async function deleteUploadedPdf(targetBrand) {
         : `No ${BRANDS[targetBrand].short} PDF to delete`
   );
 }
+
 
 
 /* =======================================================================
@@ -1815,6 +1867,9 @@ async function onScanned(val) {
 }
 
 // Section 4K
+/* =======================================================================
+   4K. EVENT BINDING & FAST APP INITIALIZATION
+   ======================================================================= */
 function bindUiControls() {
 }
 
@@ -1839,23 +1894,26 @@ function initMenuApp() {
     bindMidPageArrows();
     applyBrand();
     applyBackendFeatureFlags();
+    syncOutputView();
   } catch (_) {}
 
   document.body.classList.add("ui-ready");
 
-  loadSavedPdfsFromStorage()
-    .then(function () {
-      return applyQrQueryParamsOnLoad();
-    })
-    .catch(function () {})
-    .finally(function () {
-      try {
-        applyBrand();
-        applyBackendFeatureFlags();
-        renderQr();
-        syncOutputView();
-      } catch (_) {}
-    });
+  Promise.all([
+    loadSavedPdfsFromStorage().catch(function () {}),
+    Promise.resolve().then(function () {
+      if (typeof applyQrQueryParamsOnLoad === "function") {
+        return applyQrQueryParamsOnLoad();
+      }
+    }).catch(function () {})
+  ]).finally(function () {
+    try {
+      applyBrand();
+      applyBackendFeatureFlags();
+      renderQr();
+      syncOutputView();
+    } catch (_) {}
+  });
 }
 
 if (document.readyState === "loading") {
