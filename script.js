@@ -786,7 +786,6 @@ function applyBackendFeatureFlags() {
   }
 }
 
-
 /* =======================================================================
    4G. BRAND SWITCHING & MENU PAGE RENDERING
    ======================================================================= */
@@ -856,7 +855,148 @@ function shouldShowPdfOutput(key = brandKey) {
   return hasUploadedPdf(key);
 }
 
+function amfrCrestFlourishSvg() {
+  return `
+    <svg class="amfr-lh-emblem-svg" viewBox="0 0 120 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M27 8 C27 5, 34 5, 34 8 L34 21 C34 23, 32 24, 30.5 24 L30.5 40 L29.5 40 L29.5 24 C28 24, 27 23, 27 21 Z" fill="#E7C948"/>
+      <ellipse cx="30.5" cy="10" rx="3.6" ry="5.5" fill="#E7C948"/>
+
+      <path d="M60 5 C53 15, 52 25, 60 35 C68 25, 67 15, 60 5 Z" fill="#D8B843"/>
+      <path d="M54 22 C47 20, 44 25, 48 31 C51 33, 54 29, 54 22 Z" fill="#C4A647"/>
+      <path d="M66 22 C73 20, 76 25, 72 31 C69 33, 66 29, 66 22 Z" fill="#C4A647"/>
+
+      <path d="M84 6 L84 18 M89.5 6 L89.5 18 M95 6 L95 18" stroke="#E7C948" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M84 18 C84 22.5, 89.5 23.5, 89.5 23.5 C89.5 23.5, 95 22.5, 95 18 L91.5 23 L91.5 40 L87.5 40 L87.5 23 Z" fill="#E7C948"/>
+    </svg>
+  `;
+}
+
+function amfrGoldDividerSvg(variant = "page") {
+  const cls = variant === "banner"
+    ? "amfr-lh-divider-svg amfr-lh-divider-svg--banner"
+    : variant === "compact"
+      ? "amfr-lh-divider-svg amfr-lh-divider-svg--compact"
+      : "amfr-lh-divider-svg";
+
+  return `
+    <svg class="${cls}" viewBox="0 0 580 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M46 13 C38 13, 35 19, 41 22 C46 24, 50 19, 47 15" stroke="#C4A647" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M47 13 L266 13" stroke="#C4A647" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M214 13 C224 6, 240 5, 253 11 C242 12, 229 12, 214 13 Z" fill="#C4A647"/>
+      <path d="M228 13 C237 18, 249 18, 259 14" stroke="#C4A647" stroke-width="1.2" stroke-linecap="round"/>
+
+      <polygon points="290,6 297,13 290,20 283,13" fill="#B89735"/>
+      <polygon points="274,10 279,13 274,16 269,13" fill="#C4A647"/>
+      <polygon points="306,10 311,13 306,16 301,13" fill="#C4A647"/>
+
+      <path d="M314 13 L533 13" stroke="#C4A647" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M366 13 C356 6, 340 5, 327 11 C338 12, 351 12, 366 13 Z" fill="#C4A647"/>
+      <path d="M352 13 C343 18, 331 18, 321 14" stroke="#C4A647" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M534 13 C542 13, 545 19, 539 22 C534 24, 530 19, 533 15" stroke="#C4A647" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+  `;
+}
+
+function renderAmfrLetterheadFullPage(p, b, totalPagesCount, innerHtml, isCompact) {
+  const bandCls = isCompact ? "amfr-lh-top-band amfr-lh-top-band--compact" : "amfr-lh-top-band";
+  const footCls = isCompact ? "amfr-lh-bottom-block amfr-lh-bottom-block--compact" : "amfr-lh-bottom-block";
+  const ruleVariant = isCompact ? "compact" : "page";
+
+  return `
+    <article class="pdf-page amfr-lh-sheet">
+      <div>
+        <div class="${bandCls}">
+          ${amfrCrestFlourishSvg()}
+          <div class="amfr-lh-top-title">${esc(b.name)}</div>
+          <div class="amfr-lh-top-sub">${esc(b.urdu)}</div>
+          ${amfrGoldDividerSvg("banner")}
+        </div>
+        <div class="amfr-lh-page-rule-wrap">
+          ${amfrGoldDividerSvg(ruleVariant)}
+        </div>
+      </div>
+
+      ${innerHtml}
+
+      <div class="${footCls}">
+        <div class="amfr-lh-bottom-title">${esc(b.name)}</div>
+        <div class="amfr-lh-bottom-sub">${esc(b.urdu)}</div>
+        ${amfrGoldDividerSvg(ruleVariant)}
+        ${p.kind === "back" ? `<div class="text-[10px] font-bold opacity-65 mt-2">Page ${totalPagesCount} of ${totalPagesCount}</div>` : ""}
+      </div>
+    </article>
+  `;
+}
+
 function renderPageCard(p, b, totalPagesCount) {
+  if (brandKey === "allahMalak") {
+    if (p.kind === "cover") {
+      const coverBody = `
+        <div class="amfr-lh-cover-center">
+          <div class="text-xs font-bold uppercase tracking-widest opacity-75">Official Menu</div>
+          <h1 class="font-montserrat font-black text-2xl sm:text-3xl" style="color:var(--primary)">${esc(b.name)}</h1>
+          <p class="font-cormorant italic text-lg font-semibold opacity-90 max-w-md mx-auto">${esc(b.tagline)}</p>
+          <div class="text-xs font-semibold space-y-1 opacity-85">
+            <div>${esc(b.address)}</div>
+            <div>Tel / WhatsApp: ${esc(b.phone)}</div>
+            <div class="text-[11px] pt-1">${esc(b.tax)}</div>
+          </div>
+        </div>
+      `;
+      return renderAmfrLetterheadFullPage(p, b, totalPagesCount, coverBody, false);
+    }
+
+    if (p.kind === "back") {
+      const backBody = `
+        <div class="amfr-lh-cover-center">
+          <div class="font-cinzel font-bold text-sm uppercase tracking-widest" style="color:var(--primary)">Thank You For Dining With Us</div>
+          <p class="font-cormorant italic text-lg font-semibold opacity-90 max-w-md mx-auto">${esc(b.tagline)}</p>
+          <div class="text-xs font-semibold space-y-1 opacity-85">
+            <div>${esc(b.address)}</div>
+            <div>Tel / WhatsApp: ${esc(b.phone)}</div>
+            <div class="text-[11px] pt-1">${esc(b.tax)}</div>
+          </div>
+        </div>
+      `;
+      return renderAmfrLetterheadFullPage(p, b, totalPagesCount, backBody, false);
+    }
+
+    const amfrSecs = p.sections.map((s) => {
+      const rows = s.items.map(([name, price, note]) => `
+        <div class="py-1.5 border-b border-dashed border-black/10 last:border-b-0 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold">${esc(name)}</div>
+            ${note ? `<div class="text-[10px] opacity-70">${esc(note)}</div>` : ""}
+          </div>
+          <div class="text-xs font-extrabold tabular-nums shrink-0" style="color:var(--primary)">
+            ${price ? (isNaN(Number(price)) ? esc(price) : `Rs. ${esc(price)}`) : "Ask"}
+          </div>
+        </div>
+      `).join("");
+
+      return `
+        <div class="menu-box p-3.5 space-y-1.5">
+          <div class="flex items-baseline justify-between gap-2 border-b border-black/15 pb-1">
+            <h3 class="font-cinzel font-bold text-sm uppercase" style="color:var(--primary)">${esc(s.heading)}</h3>
+            ${s.sub ? `<span class="text-[10px] italic opacity-75">${esc(s.sub)}</span>` : ""}
+          </div>
+          <div>${rows}</div>
+        </div>
+      `;
+    }).join("");
+
+    const menuBody = `
+      <div class="amfr-lh-menu-content">
+        ${amfrSecs}
+        <div class="flex justify-between text-[10px] font-semibold opacity-80 px-1 pt-1">
+          <span>${esc(b.tax)}</span>
+          <span>Page ${esc(p.num)}</span>
+        </div>
+      </div>
+    `;
+    return renderAmfrLetterheadFullPage(p, b, totalPagesCount, menuBody, true);
+  }
+
   if (p.kind === "cover") {
     return `
       <article class="pdf-page p-8 text-center flex flex-col justify-between min-h-[560px]">

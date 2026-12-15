@@ -361,3 +361,167 @@ body:not(.ui-ready) #btn-delete-amfr,
 body:not(.ui-ready) #btn-delete-continental {
   display: none !important;
 }
+
+
+/* =====================================================================
+   AMFR LETTERHEAD EXACT FLOURISH & SHEET STYLING
+   ===================================================================== */
+ /* =====================================================================
+   AMFR PURE HTML/CSS/SVG LETTERHEAD THEME (NO IMAGE URLS NEEDED)
+   ===================================================================== */
+.amfr-lh-sheet {
+  background-color: #F6F5EE;
+  background-image:
+    linear-gradient(to right, rgba(11, 54, 28, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 54, 28, 0.025) 1px, transparent 1px);
+  background-size: 10px 10px;
+  color: #0B361C;
+  border: 1px solid rgba(11, 54, 28, 0.16);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 680px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+}
+
+.amfr-lh-top-band {
+  background: linear-gradient(180deg, #0D3D20 0%, #093018 100%);
+  padding: 18px 22px 14px;
+  text-align: center;
+  border-bottom: 1.5px solid #C4A647;
+}
+
+.amfr-lh-top-band--compact {
+  padding: 13px 18px 11px;
+}
+
+.amfr-lh-emblem-svg {
+  display: block;
+  width: 100%;
+  max-width: 120px;
+  height: auto;
+  margin: 0 auto 4px;
+}
+
+.amfr-lh-top-band--compact .amfr-lh-emblem-svg {
+  max-width: 96px;
+  margin-bottom: 2px;
+}
+
+.amfr-lh-top-title {
+  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-weight: 900;
+  font-size: 27px;
+  line-height: 1.08;
+  letter-spacing: 0.7px;
+  color: #E7C948;
+}
+
+.amfr-lh-top-band--compact .amfr-lh-top-title {
+  font-size: 20px;
+}
+
+.amfr-lh-top-sub {
+  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 1.25;
+  letter-spacing: 3.4px;
+  color: #F5EBC2;
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+.amfr-lh-top-band--compact .amfr-lh-top-sub {
+  font-size: 8.5px;
+  letter-spacing: 2.5px;
+}
+
+.amfr-lh-divider-svg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 6px auto 0;
+}
+
+.amfr-lh-divider-svg--banner {
+  max-width: 340px;
+  margin-top: 6px;
+}
+
+.amfr-lh-divider-svg--compact {
+  max-width: 480px;
+  margin-top: 4px;
+}
+
+.amfr-lh-page-rule-wrap {
+  padding: 6px 20px 2px;
+}
+
+.amfr-lh-cover-center {
+  flex: 1;
+  padding: 26px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.amfr-lh-menu-content {
+  flex: 1;
+  padding: 12px 20px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.amfr-lh-menu-content .menu-box {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(196, 166, 71, 0.38);
+}
+
+.amfr-lh-bottom-block {
+  padding: 10px 20px 18px;
+  text-align: center;
+}
+
+.amfr-lh-bottom-block--compact {
+  padding: 8px 18px 14px;
+}
+
+.amfr-lh-bottom-title {
+  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-weight: 900;
+  font-size: 23px;
+  line-height: 1.1;
+  letter-spacing: 0.7px;
+  color: #0B361C;
+  margin-top: 4px;
+}
+
+.amfr-lh-bottom-block--compact .amfr-lh-bottom-title {
+  font-size: 17px;
+}
+
+.amfr-lh-bottom-sub {
+  font-family: 'Montserrat', 'Segoe UI', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1.25;
+  letter-spacing: 3px;
+  color: #8E7324;
+  margin-top: 2px;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.amfr-lh-bottom-block--compact .amfr-lh-bottom-sub {
+  font-size: 8.5px;
+  letter-spacing: 2.2px;
+  margin-bottom: 4px;
+}
