@@ -37,7 +37,7 @@ const EMBEDDED_PDFS = {
 
 const HOSTED_PDF_URLS = {
   allahMalak: "",
-  continental: "./continental-menu.pdf"
+  continental: ""
 };
 
 
@@ -503,13 +503,12 @@ const BRAND_MENUS = {
   allahMalak: AMFR_MENU_PAGES
 };
 
-
 /* =======================================================================
    4E. APPLICATION STATE & INDEXEDDB PDF STORAGE ENGINE
    ======================================================================= */
-const PDF_DB_NAME = "MenuPdfStoreDB";
+  const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
-const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag"; // "true" | "false"
+const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
 
 let brandKey = "continental";
 let currentPage = 1;
@@ -522,8 +521,8 @@ const uploadedPdfBlobUrls = {
 };
 
 const uploadedPdfs = {
-  allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" },
-  continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "" }
+  allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null },
+  continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null }
 };
 
 const deletedBrands = {
@@ -642,7 +641,8 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
     page: 1,
     totalPages: 0,
     renderSeq: 0,
-    source
+    source,
+    pageCache: new Map()
   };
 }
 
@@ -668,7 +668,8 @@ function clearBrandPdfEntry(key) {
     page: 1,
     totalPages: 0,
     renderSeq: 0,
-    source: ""
+    source: "",
+    pageCache: null
   };
 }
 
@@ -700,9 +701,9 @@ async function tryFetchHostedPdf(key) {
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
   setAmfrDeletedPersisted(false);
+
   for (const key of brands) {
     clearBrandPdfEntry(key);
-    let loaded = false;
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -710,15 +711,11 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
-        loaded = true;
       }
     } catch (_) {}
-
-    if (!loaded) {
-      await tryFetchHostedPdf(key);
-    }
   }
 }
+
 
 
 /* =======================================================================
@@ -851,7 +848,7 @@ function applyBrand() {
 
 function hasUploadedPdf(key = brandKey) {
   const cur = uploadedPdfs[key];
-  return Boolean(cur && cur.file);
+  return Boolean(cur && (cur.file || cur.bytes));
 }
 
 function shouldShowPdfOutput(key = brandKey) {
@@ -1817,11 +1814,7 @@ async function onScanned(val) {
 }
 
 
-/* =======================================================================
-   4K. EVENT BINDING & APP INITIALIZATION
-   ======================================================================= */
 function bindUiControls() {
-  // Brand buttons already use inline onclick handlers in index.html
 }
 
 window.selectBrand = selectBrand;
@@ -1839,13 +1832,33 @@ window.stopCam = stopCam;
 window.scanImageFile = scanImageFile;
 window.simulateScanOpenPdf = simulateScanOpenPdf;
 
-bindUiControls();
-bindMidPageArrows();
+function initMenuApp() {
+  try {
+    bindUiControls();
+    bindMidPageArrows();
+    applyBrand();
+    applyBackendFeatureFlags();
+  } catch (_) {}
 
-loadSavedPdfsFromStorage().finally(async () => {
-  await applyQrQueryParamsOnLoad();
-  applyBrand();
-  applyBackendFeatureFlags();
-  renderQr();
-  syncOutputView();
-});
+  document.body.classList.add("ui-ready");
+
+  loadSavedPdfsFromStorage()
+    .then(function () {
+      return applyQrQueryParamsOnLoad();
+    })
+    .catch(function () {})
+    .finally(function () {
+      try {
+        applyBrand();
+        applyBackendFeatureFlags();
+        renderQr();
+        syncOutputView();
+      } catch (_) {}
+    });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initMenuApp, { once: true });
+} else {
+  initMenuApp();
+}

@@ -346,3 +346,14 @@ body.allah-malak .pdf-page {
   body { background: #ffffff !important; }
   .pdf-page { box-shadow: none !important; border: none !important; max-width: 100% !important; }
 }
+
+
+/* ---------------------------------------------------------------------
+   2E. PREVENT INITIAL BUTTON / CONTROL FLASH BEFORE JS INIT
+   --------------------------------------------------------------------- */
+body:not(.ui-ready) #controls-bar,
+body:not(.ui-ready) #brand-switcher-group,
+body:not(.ui-ready) #btn-qr-scan,
+body:not(.ui-ready) .menu-side-arrow {
+  display: none !important;
+}
