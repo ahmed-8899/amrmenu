@@ -40,7 +40,6 @@ const HOSTED_PDF_URLS = {
   continental: "./continental-menu.pdf"
 };
 
-
 /* =======================================================================
    4B. BRAND DETAILS (NAME, TAGLINE, ADDRESS, PHONE, TAX NOTE)
    ======================================================================= */
