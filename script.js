@@ -502,6 +502,8 @@ const BRAND_MENUS = {
   allahMalak: AMFR_MENU_PAGES
 };
 
+// Section 4E
+
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
@@ -718,6 +720,8 @@ async function loadSavedPdfsFromStorage() {
   }
 }
 
+
+// Section f strats from here 
 function isButtonAllowed(permissionName) {
   if (
     typeof BACKEND_ACCESS_CONFIG === "undefined" ||
@@ -1101,7 +1105,7 @@ function bindMidPageArrows() {
 /* =======================================================================
    4I. PDF.JS RENDERING, UPLOAD & DELETE HANDLERS
    ======================================================================= */
-function syncInstantQrWithUploadedPdf(targetBrand, file) {
+ function syncInstantQrWithUploadedPdf(targetBrand, file) {
   if (!file) return;
   if (uploadedPdfBlobUrls[targetBrand]) {
     try {
@@ -1147,6 +1151,67 @@ async function ensurePdfDocument(pdfData) {
   return doc;
 }
 
+async function buildPdfPageFrame(pdf, pdfData, pNum, totalPages) {
+  if (!pdfData.pageCache) {
+    pdfData.pageCache = new Map();
+  }
+  if (pdfData.pageCache.has(pNum)) {
+    return pdfData.pageCache.get(pNum);
+  }
+  if (!pdfData.pageRenderPromises) {
+    pdfData.pageRenderPromises = new Map();
+  }
+  if (pdfData.pageRenderPromises.has(pNum)) {
+    return pdfData.pageRenderPromises.get(pNum);
+  }
+
+  const renderPromise = (async () => {
+    try {
+      const page = await pdf.getPage(pNum);
+      const vp = page.getViewport({ scale: 0.90 });
+
+      const frame = document.createElement("div");
+      frame.className = "pdf-sheet-frame";
+      frame.setAttribute("data-pdf-page", String(pNum));
+
+      const label = document.createElement("div");
+      label.className = "pdf-sheet-label";
+      label.textContent = totalPages > 0 ? `Page ${pNum} of ${totalPages}` : `Page ${pNum}`;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.floor(vp.width));
+      canvas.height = Math.max(1, Math.floor(vp.height));
+      canvas.className = "mx-auto block rounded-xl bg-white max-w-full h-auto";
+
+      const ctx = canvas.getContext("2d", { alpha: false });
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      frame.appendChild(label);
+      frame.appendChild(canvas);
+      pdfData.pageCache.set(pNum, frame);
+      return frame;
+    } finally {
+      pdfData.pageRenderPromises.delete(pNum);
+    }
+  })();
+
+  pdfData.pageRenderPromises.set(pNum, renderPromise);
+  return renderPromise;
+}
+
+function preRenderAllPdfPages(pdf, pdfData, totalPages) {
+  if (!pdf || !pdfData || totalPages <= 0) return;
+  const tasks = [];
+  for (let pNum = 1; pNum <= totalPages; pNum++) {
+    if (!pdfData.pageCache || !pdfData.pageCache.has(pNum)) {
+      tasks.push(buildPdfPageFrame(pdf, pdfData, pNum, totalPages).catch(() => null));
+    }
+  }
+  if (tasks.length > 0) {
+    Promise.all(tasks).catch(() => {});
+  }
+}
+
 async function renderPdfToStage(targetBrand, pdfData) {
   const upBox = document.getElementById("uploaded-pages");
   if (!upBox || !pdfData || !pdfData.file) return;
@@ -1166,44 +1231,33 @@ async function renderPdfToStage(targetBrand, pdfData) {
   const requestedModeAll = Boolean(showAll);
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
 
-  async function renderPageFrame(pdf, pNum, totalPages) {
-    if (pdfData.pageCache.has(pNum)) {
-      return pdfData.pageCache.get(pNum);
-    }
-    const page = await pdf.getPage(pNum);
-    const vp = page.getViewport({ scale: 0.90 });
-
-    const frame = document.createElement("div");
-    frame.className = "pdf-sheet-frame";
-    frame.setAttribute("data-pdf-page", String(pNum));
-
-    const label = document.createElement("div");
-    label.className = "pdf-sheet-label";
-    label.textContent = totalPages > 0 ? `Page ${pNum} of ${totalPages}` : `Page ${pNum}`;
-
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.floor(vp.width));
-    canvas.height = Math.max(1, Math.floor(vp.height));
-    canvas.className = "mx-auto block rounded-xl bg-white max-w-full h-auto";
-
-    const ctx = canvas.getContext("2d");
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
-
-    frame.appendChild(label);
-    frame.appendChild(canvas);
-    pdfData.pageCache.set(pNum, frame);
-    return frame;
-  }
-
   if (!requestedModeAll && pdfData.pageCache.has(requestedPage)) {
     const cachedFrame = pdfData.pageCache.get(requestedPage);
     upBox.innerHTML = "";
     upBox.appendChild(cachedFrame);
     updatePageVisibility();
-    if (pdfData.pdfDoc && pdfData.totalPages > requestedPage) {
-      renderPageFrame(pdfData.pdfDoc, requestedPage + 1, pdfData.totalPages).catch(() => {});
+    if (pdfData.pdfDoc && pdfData.totalPages > 1) {
+      preRenderAllPdfPages(pdfData.pdfDoc, pdfData, pdfData.totalPages);
     }
     return;
+  }
+
+  if (requestedModeAll && pdfData.totalPages > 0) {
+    let allCached = true;
+    for (let pNum = 1; pNum <= pdfData.totalPages; pNum++) {
+      if (!pdfData.pageCache.has(pNum)) {
+        allCached = false;
+        break;
+      }
+    }
+    if (allCached) {
+      upBox.innerHTML = "";
+      for (let pNum = 1; pNum <= pdfData.totalPages; pNum++) {
+        upBox.appendChild(pdfData.pageCache.get(pNum));
+      }
+      updatePageVisibility();
+      return;
+    }
   }
 
   if (!upBox.querySelector("canvas") && !upBox.querySelector("iframe")) {
@@ -1234,12 +1288,9 @@ async function renderPdfToStage(targetBrand, pdfData) {
         pagesToRender.push(clampedPage);
       }
 
-      const renderedFrames = [];
-      for (let i = 0; i < pagesToRender.length; i++) {
-        const pNum = pagesToRender[i];
-        const frame = await renderPageFrame(pdf, pNum, total);
-        renderedFrames.push(frame);
-      }
+      const renderedFrames = await Promise.all(
+        pagesToRender.map((pNum) => buildPdfPageFrame(pdf, pdfData, pNum, total))
+      );
 
       if (
         brandKey !== targetBrand ||
@@ -1256,8 +1307,8 @@ async function renderPdfToStage(targetBrand, pdfData) {
       }
       updatePageVisibility();
 
-      if (!requestedModeAll && clampedPage < total) {
-        renderPageFrame(pdf, clampedPage + 1, total).catch(() => {});
+      if (!requestedModeAll && total > 1) {
+        preRenderAllPdfPages(pdf, pdfData, total);
       }
       return;
     }
@@ -1382,7 +1433,6 @@ async function deleteUploadedPdf(targetBrand) {
         : `No ${BRANDS[targetBrand].short} PDF to delete`
   );
 }
-
 
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
@@ -1833,25 +1883,25 @@ function initMenuApp() {
   try {
     bindUiControls();
     bindMidPageArrows();
-    applyBrand();
     applyBackendFeatureFlags();
   } catch (_) {}
 
-  document.body.classList.add("ui-ready");
-
-  loadSavedPdfsFromStorage()
-    .then(function () {
-      return applyQrQueryParamsOnLoad();
-    })
-    .catch(function () {})
-    .finally(function () {
-      try {
-        applyBrand();
-        applyBackendFeatureFlags();
-        renderQr();
-        syncOutputView();
-      } catch (_) {}
-    });
+  Promise.all([
+    loadSavedPdfsFromStorage().catch(function () {}),
+    Promise.resolve().then(function () {
+      if (typeof applyQrQueryParamsOnLoad === "function") {
+        return applyQrQueryParamsOnLoad();
+      }
+    }).catch(function () {})
+  ]).finally(function () {
+    try {
+      applyBrand();
+      applyBackendFeatureFlags();
+      renderQr();
+      syncOutputView();
+    } catch (_) {}
+    document.body.classList.add("ui-ready");
+  });
 }
 
 if (document.readyState === "loading") {
