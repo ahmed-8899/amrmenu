@@ -502,10 +502,7 @@ const BRAND_MENUS = {
   allahMalak: AMFR_MENU_PAGES
 };
 
-/* =======================================================================
-   4E. APPLICATION STATE & INDEXEDDB PDF STORAGE ENGINE
-   ======================================================================= */
-  const PDF_DB_NAME = "MenuPdfStoreDB";
+const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
 
@@ -703,6 +700,7 @@ async function loadSavedPdfsFromStorage() {
 
   for (const key of brands) {
     clearBrandPdfEntry(key);
+    let loaded = false;
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -710,17 +708,17 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
+        loaded = true;
       }
     } catch (_) {}
+
+    if (!loaded) {
+      await tryFetchHostedPdf(key);
+    }
   }
 }
 
-
-
-/* =======================================================================
-   4F. BACKEND ACCESS PERMISSION ENFORCEMENT (SINGLE SOURCE OF TRUTH)
-   ======================================================================= */
- function isButtonAllowed(permissionName) {
+function isButtonAllowed(permissionName) {
   if (
     typeof BACKEND_ACCESS_CONFIG === "undefined" ||
     !BACKEND_ACCESS_CONFIG ||
@@ -1812,7 +1810,7 @@ async function onScanned(val) {
   toast("Showing Menu");
 }
 
-
+// Section 4K
 function bindUiControls() {
 }
 
