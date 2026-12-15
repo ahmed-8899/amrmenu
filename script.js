@@ -1099,9 +1099,6 @@ function bindMidPageArrows() {
   syncMidArrows();
 }
 
-/* =======================================================================
-   4I. FAST PDF RENDERING & QR OUTPUT SYNC
-   ======================================================================= */
 function syncInstantQrWithUploadedPdf(targetBrand, file) {
   if (!file) return;
   if (uploadedPdfBlobUrls[targetBrand]) {
@@ -1866,11 +1863,10 @@ async function onScanned(val) {
   toast("Showing Menu");
 }
 
-// Section 4K
 /* =======================================================================
    4K. EVENT BINDING & FAST APP INITIALIZATION
    ======================================================================= */
-function bindUiControls() {
+ function bindUiControls() {
 }
 
 window.selectBrand = selectBrand;
@@ -1892,12 +1888,8 @@ function initMenuApp() {
   try {
     bindUiControls();
     bindMidPageArrows();
-    applyBrand();
     applyBackendFeatureFlags();
-    syncOutputView();
   } catch (_) {}
-
-  document.body.classList.add("ui-ready");
 
   Promise.all([
     loadSavedPdfsFromStorage().catch(function () {}),
@@ -1913,6 +1905,7 @@ function initMenuApp() {
       renderQr();
       syncOutputView();
     } catch (_) {}
+    document.body.classList.add("ui-ready");
   });
 }
 
