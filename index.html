@@ -79,26 +79,23 @@
 
         </div>
 
-        <div id="pdf-action-buttons" class="flex items-center gap-2 flex-wrap">
-          <!-- Upload PDF Buttons -->
-          <label id="label-upload-amfr" class="px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
+        <div id="pdf-action-buttons" class="hidden flex items-center gap-2 flex-wrap">
+          <label id="label-upload-amfr" class="hidden px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
             Upload AMFR PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('allahMalak', event)" />
           </label>
-          <label id="label-upload-continental" class="px-3 py-1.5 rounded-xl brand-btn text-xs font-bold cursor-pointer">
+          <label id="label-upload-continental" class="hidden px-3 py-1.5 rounded-xl brand-btn text-xs font-bold cursor-pointer">
             Upload Continental PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('continental', event)" />
           </label>
 
-          <!-- Delete PDF Buttons -->
-          <button type="button" id="btn-delete-amfr" onclick="deleteUploadedPdf('allahMalak')" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
+          <button type="button" id="btn-delete-amfr" onclick="deleteUploadedPdf('allahMalak')" class="hidden px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
             Delete AMFR PDF
           </button>
-          <button type="button" id="btn-delete-continental" onclick="deleteUploadedPdf('continental')" class="px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
+          <button type="button" id="btn-delete-continental" onclick="deleteUploadedPdf('continental')" class="hidden px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">
             Delete Continental PDF
           </button>
         </div>
-      </div>
 
       <!-- Menu Display Stage (Mid-Left Previous & Mid-Right Next Arrows for PDF & HTML Menu) -->
       <div id="pdf-stage" class="flex flex-col items-center justify-center gap-6 w-full">

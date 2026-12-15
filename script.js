@@ -721,7 +721,7 @@ async function loadSavedPdfsFromStorage() {
 /* =======================================================================
    4F. BACKEND ACCESS PERMISSION ENFORCEMENT (SINGLE SOURCE OF TRUTH)
    ======================================================================= */
-function isButtonAllowed(permissionName) {
+ function isButtonAllowed(permissionName) {
   if (
     typeof BACKEND_ACCESS_CONFIG === "undefined" ||
     !BACKEND_ACCESS_CONFIG ||

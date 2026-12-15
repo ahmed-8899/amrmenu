@@ -351,9 +351,13 @@ body.allah-malak .pdf-page {
 /* ---------------------------------------------------------------------
    2E. PREVENT INITIAL BUTTON / CONTROL FLASH BEFORE JS INIT
    --------------------------------------------------------------------- */
-body:not(.ui-ready) #controls-bar,
+   body:not(.ui-ready) #controls-bar,
 body:not(.ui-ready) #brand-switcher-group,
 body:not(.ui-ready) #btn-qr-scan,
-body:not(.ui-ready) .menu-side-arrow {
+body:not(.ui-ready) .menu-side-arrow,
+body:not(.ui-ready) #label-upload-amfr,
+body:not(.ui-ready) #label-upload-continental,
+body:not(.ui-ready) #btn-delete-amfr,
+body:not(.ui-ready) #btn-delete-continental {
   display: none !important;
 }
