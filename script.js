@@ -3,8 +3,8 @@
    ======================================================================= */
 
 // 1. OUTPUT DISPLAY MODE:
-//    - "pdf"  : Shows uploaded/hosted PDF if available (falls back to built-in HTML if none).
-//    - "html" : Always shows the built-in HTML menu cards, ignoring PDFs.
+//    - "pdf"  : Shows uploaded PDF if uploaded (otherwise shows built-in HTML menu).
+//    - "html" : Always shows built-in HTML menu cards, ignoring PDFs.
 const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
 
 // 2. BUTTON PERMISSIONS (ONE BY ONE):
@@ -25,9 +25,7 @@ const BACKEND_ACCESS_CONFIG = {
 };
 
 // 3. HOSTED & EMBEDDED PDF FILES (Optional):
-//    - LIVE_BASE_URL: Used as fallback when opened via file:// or local preview.
-//    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
-//    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
+//    - Keep empty ("") so un-uploaded brands show the built-in HTML menu immediately.
 const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
 
 const EMBEDDED_PDFS = {
@@ -37,7 +35,7 @@ const EMBEDDED_PDFS = {
 
 const HOSTED_PDF_URLS = {
   allahMalak: "",
-  continental: "./continental-menu.pdf"
+  continental: ""
 };
 
 /* =======================================================================
@@ -672,6 +670,7 @@ function clearBrandPdfEntry(key) {
   };
 }
 
+// Only loads an explicitly configured hosted PDF when one is actually set
 async function tryFetchHostedPdf(key) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
@@ -700,9 +699,10 @@ async function tryFetchHostedPdf(key) {
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
   setAmfrDeletedPersisted(false);
-  let anyChanged = false;
+  let activeBrandChanged = false;
 
   for (const key of brands) {
+    if (deletedBrands[key]) continue;
     let loaded = false;
     try {
       const record = await getPdfFromDb(key);
@@ -712,17 +712,17 @@ async function loadSavedPdfsFromStorage() {
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
         loaded = true;
-        anyChanged = true;
+        if (key === brandKey) activeBrandChanged = true;
       }
     } catch (_) {}
 
     if (!loaded) {
       const fetched = await tryFetchHostedPdf(key);
-      if (fetched) anyChanged = true;
+      if (fetched && key === brandKey) activeBrandChanged = true;
     }
   }
 
-  if (anyChanged) {
+  if (activeBrandChanged) {
     renderQr();
     syncOutputView();
   }
@@ -853,9 +853,10 @@ function applyBrand() {
   applyBackendFeatureFlags();
 }
 
+// True only when a PDF has actually been uploaded/loaded for this brand and not deleted
 function hasUploadedPdf(key = brandKey) {
   const cur = uploadedPdfs[key];
-  return Boolean(cur && (cur.file || cur.bytes));
+  return Boolean(!deletedBrands[key] && cur && (cur.file || cur.bytes));
 }
 
 function shouldShowPdfOutput(key = brandKey) {
@@ -1330,7 +1331,7 @@ async function buildPdfPageFrame(pdf, pdfData, pNum, totalPages) {
   const renderPromise = (async () => {
     try {
       const page = await pdf.getPage(pNum);
-      const vp = page.getViewport({ scale: 0.85 });
+      const vp = page.getViewport({ scale: 0.75 });
 
       const frame = document.createElement("div");
       frame.className = "pdf-sheet-frame";
@@ -1366,6 +1367,10 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
   if (pdfData._backgroundPreRenderStarted) return;
   pdfData._backgroundPreRenderStarted = true;
 
+  const scheduleNext = typeof window.requestIdleCallback === "function"
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 250 })
+    : (fn) => setTimeout(fn, 20);
+
   (async () => {
     for (let pNum = 1; pNum <= totalPages; pNum++) {
       if (pNum === skipPage) continue;
@@ -1373,7 +1378,7 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
         try {
           await buildPdfPageFrame(pdf, pdfData, pNum, totalPages);
         } catch (_) {}
-        await new Promise((r) => setTimeout(r, 15));
+        await new Promise((r) => scheduleNext(r));
       }
     }
   })();
@@ -2096,10 +2101,8 @@ function initMenuApp() {
     renderQr();
   } catch (_) {}
 
-  // Reveal UI immediately so built-in HTML is visible on first paint
   document.body.classList.add("ui-ready");
 
-  // Load remote config, saved/hosted PDFs, and query PDF asynchronously in background
   Promise.all([
     loadRemoteButtonPermissions().catch(function () {}),
     loadSavedPdfsFromStorage().catch(function () {}),
@@ -2110,10 +2113,11 @@ function initMenuApp() {
     }).catch(function () {})
   ]).finally(function () {
     try {
-      applyBrand();
       applyBackendFeatureFlags();
       renderQr();
-      syncOutputView();
+      if (shouldShowPdfOutput(brandKey)) {
+        syncOutputView();
+      }
     } catch (_) {}
   });
 }
