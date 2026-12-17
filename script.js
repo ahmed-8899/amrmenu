@@ -502,7 +502,7 @@ const BRAND_MENUS = {
   allahMalak: AMFR_MENU_PAGES
 };
 
-// Section $ E Strats from here 
+// Section E Starts from here
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
@@ -518,8 +518,8 @@ const uploadedPdfBlobUrls = {
 };
 
 const uploadedPdfs = {
-  allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null },
-  continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null }
+  allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null, docPromise: null },
+  continental: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null, docPromise: null }
 };
 
 const deletedBrands = {
@@ -639,7 +639,8 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
     totalPages: 0,
     renderSeq: 0,
     source,
-    pageCache: new Map()
+    pageCache: new Map(),
+    docPromise: null
   };
 }
 
@@ -666,7 +667,8 @@ function clearBrandPdfEntry(key) {
     totalPages: 0,
     renderSeq: 0,
     source: "",
-    pageCache: null
+    pageCache: null,
+    docPromise: null
   };
 }
 
@@ -698,9 +700,9 @@ async function tryFetchHostedPdf(key) {
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
   setAmfrDeletedPersisted(false);
+  let anyChanged = false;
 
   for (const key of brands) {
-    clearBrandPdfEntry(key);
     let loaded = false;
     try {
       const record = await getPdfFromDb(key);
@@ -710,16 +712,23 @@ async function loadSavedPdfsFromStorage() {
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
         loaded = true;
+        anyChanged = true;
       }
     } catch (_) {}
 
     if (!loaded) {
-      await tryFetchHostedPdf(key);
+      const fetched = await tryFetchHostedPdf(key);
+      if (fetched) anyChanged = true;
     }
+  }
+
+  if (anyChanged) {
+    renderQr();
+    syncOutputView();
   }
 }
 
-// section f starts from here 
+// section f starts from here
 function isButtonAllowed(permissionName) {
   if (
     typeof BACKEND_ACCESS_CONFIG === "undefined" ||
@@ -1258,13 +1267,13 @@ function syncInstantQrWithUploadedPdf(targetBrand, file) {
 
 async function getPdfBytes(pdfData) {
   if (pdfData.bytes && pdfData.bytes.byteLength > 0) {
-    return pdfData.bytes.slice(0);
+    return pdfData.bytes;
   }
   const rawBuf = await pdfData.file.arrayBuffer();
   const copy = new Uint8Array(rawBuf.byteLength);
   copy.set(new Uint8Array(rawBuf));
   pdfData.bytes = copy;
-  return copy.slice(0);
+  return copy;
 }
 
 async function ensurePdfDocument(pdfData) {
@@ -1274,19 +1283,34 @@ async function ensurePdfDocument(pdfData) {
     }
     return pdfData.pdfDoc;
   }
+  if (pdfData.docPromise) {
+    return pdfData.docPromise;
+  }
   if (!window.pdfjsLib || !pdfData.file) return null;
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-  const dataCopy = await getPdfBytes(pdfData);
-  const loadingTask = window.pdfjsLib.getDocument({
-    data: dataCopy,
-    disableAutoFetch: false,
-    disableStream: false
-  });
-  const doc = await loadingTask.promise;
-  pdfData.pdfDoc = doc;
-  pdfData.totalPages = Number(doc.numPages) || 0;
-  return doc;
+
+  if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+
+  pdfData.docPromise = (async () => {
+    try {
+      const dataCopy = await getPdfBytes(pdfData);
+      const loadingTask = window.pdfjsLib.getDocument({
+        data: dataCopy.slice(0),
+        disableAutoFetch: false,
+        disableStream: false
+      });
+      const doc = await loadingTask.promise;
+      pdfData.pdfDoc = doc;
+      pdfData.totalPages = Number(doc.numPages) || 0;
+      return doc;
+    } finally {
+      pdfData.docPromise = null;
+    }
+  })();
+
+  return pdfData.docPromise;
 }
 
 async function buildPdfPageFrame(pdf, pdfData, pNum, totalPages) {
@@ -1349,7 +1373,7 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
         try {
           await buildPdfPageFrame(pdf, pdfData, pNum, totalPages);
         } catch (_) {}
-        await new Promise((r) => setTimeout(r, 25));
+        await new Promise((r) => setTimeout(r, 15));
       }
     }
   })();
@@ -2006,8 +2030,7 @@ async function onScanned(val) {
 /* =======================================================================
    4K. EVENT BINDING & FAST APP INITIALIZATION
    ======================================================================= */
-   function bindUiControls() {
-}
+function bindUiControls() {}
 
 window.selectBrand = selectBrand;
 window.changePage = changePage;
@@ -2040,13 +2063,43 @@ async function loadRemoteButtonPermissions() {
   }
 }
 
+function applyQueryBrandImmediate() {
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const qBrand = String(params.get("brand") || "").trim().toLowerCase();
+    if (qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") {
+      if (isButtonAllowed("allowBrandAmfrButton")) {
+        brandKey = "allahMalak";
+      }
+    } else if (qBrand === "continental") {
+      if (isButtonAllowed("allowBrandContinentalButton")) {
+        brandKey = "continental";
+      }
+    }
+  } catch (_) {}
+}
+
 function initMenuApp() {
   try {
-    bindUiControls();
-    bindMidPageArrows();
-    applyBackendFeatureFlags();
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions && !window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
   } catch (_) {}
 
+  try {
+    applyQueryBrandImmediate();
+    bindUiControls();
+    bindMidPageArrows();
+    applyBrand();
+    applyBackendFeatureFlags();
+    renderQr();
+  } catch (_) {}
+
+  // Reveal UI immediately so built-in HTML is visible on first paint
+  document.body.classList.add("ui-ready");
+
+  // Load remote config, saved/hosted PDFs, and query PDF asynchronously in background
   Promise.all([
     loadRemoteButtonPermissions().catch(function () {}),
     loadSavedPdfsFromStorage().catch(function () {}),
@@ -2062,7 +2115,6 @@ function initMenuApp() {
       renderQr();
       syncOutputView();
     } catch (_) {}
-    document.body.classList.add("ui-ready");
   });
 }
 
