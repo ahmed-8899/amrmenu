@@ -3,7 +3,7 @@
    ======================================================================= */
 
 // 1. OUTPUT DISPLAY MODE:
-//    - "pdf"  : Shows uploaded PDF if uploaded (otherwise shows built-in HTML menu).
+//    - "pdf"  : Shows uploaded/hosted PDF if available (otherwise shows built-in HTML menu).
 //    - "html" : Always shows built-in HTML menu cards, ignoring PDFs.
 const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
 
@@ -25,7 +25,9 @@ const BACKEND_ACCESS_CONFIG = {
 };
 
 // 3. HOSTED & EMBEDDED PDF FILES (Optional):
-//    - Keep empty ("") so un-uploaded brands show the built-in HTML menu immediately.
+//    - LIVE_BASE_URL: Used as fallback when opened via file:// or local preview.
+//    - EMBEDDED_PDFS: Paste Base64 Data URL ("data:application/pdf;base64,...") if desired.
+//    - HOSTED_PDF_URLS: Relative PDF filenames placed next to index.html on GitHub Pages.
 const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
 
 const EMBEDDED_PDFS = {
@@ -504,6 +506,7 @@ const BRAND_MENUS = {
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
+const PDF_FLAG_STORAGE_PREFIX = "menu_has_pdf_";
 
 let brandKey = "continental";
 let currentPage = 1;
@@ -527,6 +530,28 @@ const deletedBrands = {
 
 let stream = null;
 let raf = null;
+
+function getPdfFlagStorageKey(key) {
+  return `${PDF_FLAG_STORAGE_PREFIX}${key}`;
+}
+
+function setSyncPdfFlag(key, hasPdf) {
+  try {
+    if (hasPdf) {
+      window.localStorage.setItem(getPdfFlagStorageKey(key), "1");
+    } else {
+      window.localStorage.removeItem(getPdfFlagStorageKey(key));
+    }
+  } catch (_) {}
+}
+
+function getSyncPdfFlag(key) {
+  try {
+    return window.localStorage.getItem(getPdfFlagStorageKey(key)) === "1";
+  } catch (_) {
+    return false;
+  }
+}
 
 function isAmfrDeletedPersisted() {
   return false;
@@ -640,6 +665,9 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
     pageCache: new Map(),
     docPromise: null
   };
+  if (source === "upload" || source === "db") {
+    setSyncPdfFlag(key, true);
+  }
 }
 
 function clearBrandPdfEntry(key) {
@@ -668,9 +696,9 @@ function clearBrandPdfEntry(key) {
     pageCache: null,
     docPromise: null
   };
+  setSyncPdfFlag(key, false);
 }
 
-// Only loads an explicitly configured hosted PDF when one is actually set
 async function tryFetchHostedPdf(key) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
@@ -713,6 +741,8 @@ async function loadSavedPdfsFromStorage() {
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
         loaded = true;
         if (key === brandKey) activeBrandChanged = true;
+      } else {
+        setSyncPdfFlag(key, false);
       }
     } catch (_) {}
 
@@ -724,6 +754,8 @@ async function loadSavedPdfsFromStorage() {
 
   if (activeBrandChanged) {
     renderQr();
+    syncOutputView();
+  } else if (!hasUploadedPdf(brandKey)) {
     syncOutputView();
   }
 }
@@ -848,15 +880,22 @@ function applyBrand() {
       : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
   }
 
-  renderBuiltInPages();
+  if (!shouldShowPdfOutput(brandKey) && !hasPendingSyncPdf(brandKey)) {
+    renderBuiltInPages();
+  }
   syncOutputView();
   applyBackendFeatureFlags();
 }
 
-// True only when a PDF has actually been uploaded/loaded for this brand and not deleted
 function hasUploadedPdf(key = brandKey) {
   const cur = uploadedPdfs[key];
   return Boolean(!deletedBrands[key] && cur && (cur.file || cur.bytes));
+}
+
+function hasPendingSyncPdf(key = brandKey) {
+  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+  if (mode === "html" || deletedBrands[key]) return false;
+  return !hasUploadedPdf(key) && getSyncPdfFlag(key);
 }
 
 function shouldShowPdfOutput(key = brandKey) {
@@ -1518,7 +1557,13 @@ function syncOutputView() {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     renderPdfToStage(brandKey, cur);
+  } else if (hasPendingSyncPdf(brandKey)) {
+    builtInEl.classList.add("hidden");
+    upBox.classList.remove("hidden");
   } else {
+    if (!builtInEl.children.length) {
+      renderBuiltInPages();
+    }
     builtInEl.classList.remove("hidden");
     upBox.classList.add("hidden");
     upBox.innerHTML = "";
@@ -1535,6 +1580,7 @@ async function loadUploadedPdf(targetBrand, e) {
   if (targetBrand === "allahMalak") {
     setAmfrDeletedPersisted(false);
   }
+  setSyncPdfFlag(targetBrand, true);
   setBrandPdfEntry(targetBrand, file, null, file.name, "upload");
   showAll = false;
   syncInstantQrWithUploadedPdf(targetBrand, file);
@@ -1957,6 +2003,7 @@ async function loadPdfFromScannedUrl(scannedUrl) {
     if (brandKey === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
       setAmfrDeletedPersisted(false);
     }
+    setSyncPdfFlag(brandKey, true);
     setBrandPdfEntry(brandKey, blob, bytesCopy, fileName, "qr-scan");
     showAll = false;
     currentPage = 1;
@@ -2013,6 +2060,7 @@ async function onScanned(val) {
       var bytesCopy = new Uint8Array(buf.byteLength);
       bytesCopy.set(new Uint8Array(buf));
       deletedBrands[brandKey] = false;
+      setSyncPdfFlag(brandKey, true);
       setBrandPdfEntry(brandKey, blob, bytesCopy, brandKey + "-scanned.pdf", "qr-scan");
       showAll = false;
       currentPage = 1;
@@ -2115,9 +2163,7 @@ function initMenuApp() {
     try {
       applyBackendFeatureFlags();
       renderQr();
-      if (shouldShowPdfOutput(brandKey)) {
-        syncOutputView();
-      }
+      syncOutputView();
     } catch (_) {}
   });
 }
