@@ -1579,9 +1579,7 @@ function syncOutputView() {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
   } else {
-    if (!builtInEl.children.length) {
-      renderBuiltInPages();
-    }
+    renderBuiltInPages();
     builtInEl.classList.remove("hidden");
     upBox.classList.add("hidden");
     upBox.innerHTML = "";
