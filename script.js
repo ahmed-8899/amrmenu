@@ -885,7 +885,7 @@ function applyBrand() {
       : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
   }
 
-  if (!shouldShowPdfOutput(brandKey) && !isPdfCheckPending(brandKey)) {
+  if (!shouldShowPdfOutput(brandKey) && !hasPendingSyncPdf(brandKey)) {
     renderBuiltInPages();
   }
   syncOutputView();
@@ -901,11 +901,6 @@ function hasPendingSyncPdf(key = brandKey) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
   return !hasUploadedPdf(key) && getSyncPdfFlag(key);
-}
-
-function isPdfCheckPending(key = brandKey) {
-  if (hasUploadedPdf(key)) return false;
-  return hasPendingSyncPdf(key) || canHaveHostedPdf(key);
 }
 
 function shouldShowPdfOutput(key = brandKey) {
