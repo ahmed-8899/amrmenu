@@ -2079,9 +2079,10 @@ async function onScanned(val) {
   var lastScanEl = document.getElementById("last-scan");
   if (lastScanEl) lastScanEl.textContent = "Last scan: " + cleaned;
 
+  var scannedBrand = brandKey;
+  var targetPdfUrl = "";
+
   if (/^https?:\/\//i.test(cleaned)) {
-    var targetPdfUrl = "";
-    var scannedBrand = brandKey;
     try {
       var parsed = new URL(cleaned);
       var qBrand = String(parsed.searchParams.get("brand") || "").trim().toLowerCase();
@@ -2089,15 +2090,6 @@ async function onScanned(val) {
         scannedBrand = "allahMalak";
       } else if (qBrand === "continental" && isButtonAllowed("allowBrandContinentalButton")) {
         scannedBrand = "continental";
-      }
-
-      if (scannedBrand !== brandKey) {
-        brandKey = scannedBrand;
-        currentPage = 1;
-        showAll = false;
-        if (typeof applyBrand === "function") {
-          applyBrand();
-        }
       }
 
       var paramPdf = parsed.searchParams.get("pdf");
@@ -2111,28 +2103,15 @@ async function onScanned(val) {
         targetPdfUrl = cleaned;
       }
     }
+  }
 
-    if (targetPdfUrl) {
-      var loaded = await loadPdfFromScannedUrl(targetPdfUrl, scannedBrand);
-      if (loaded) {
-        closeQrModal();
-        toast("Loaded updated PDF");
-        return;
-      }
+  if (scannedBrand !== brandKey) {
+    brandKey = scannedBrand;
+    currentPage = 1;
+    showAll = false;
+    if (typeof applyBrand === "function") {
+      applyBrand();
     }
-
-    // Same-device uploaded PDF fallback when scanning a link without a reachable remote PDF
-    if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(scannedBrand)) {
-      syncOutputView();
-      closeQrModal();
-      toast("Showing uploaded PDF");
-      return;
-    }
-
-    window.open(cleaned, "_blank", "noopener,noreferrer");
-    closeQrModal();
-    toast("Opened scanned menu link");
-    return;
   }
 
   if (/^data:application\/pdf/i.test(cleaned)) {
@@ -2142,29 +2121,44 @@ async function onScanned(val) {
       var buf = await blob.arrayBuffer();
       var bytesCopy = new Uint8Array(buf.byteLength);
       bytesCopy.set(new Uint8Array(buf));
-      deletedBrands[brandKey] = false;
-      setSyncPdfFlag(brandKey, true);
-      setBrandPdfEntry(brandKey, blob, bytesCopy, brandKey + "-scanned.pdf", "upload");
-      if (typeof updateBrandButtonLabels === "function") {
-        updateBrandButtonLabels();
-      }
+      deletedBrands[scannedBrand] = false;
+      setSyncPdfFlag(scannedBrand, true);
+      setBrandPdfEntry(scannedBrand, blob, bytesCopy, scannedBrand + "-scanned.pdf", "upload");
+      if (typeof updateBrandButtonLabels === "function") updateBrandButtonLabels();
       showAll = false;
       currentPage = 1;
       syncOutputView();
       closeQrModal();
-      toast("Loaded scanned PDF");
+      toast("Showing uploaded PDF");
       return;
     } catch (_) {}
   }
 
-  if (shouldShowPdfOutput(brandKey)) {
+  // 1. If this brand already has an uploaded/saved PDF, show it immediately in the app
+  if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(scannedBrand)) {
+    showAll = false;
+    if (uploadedPdfs[scannedBrand]) uploadedPdfs[scannedBrand].page = 1;
     syncOutputView();
+    closeQrModal();
     toast("Showing uploaded PDF");
-  } else {
-    goPage(1);
-    toast("Showing HTML Menu");
+    return;
   }
+
+  // 2. Otherwise, if the QR contains a direct/param PDF URL, try loading it into the viewer
+  if (targetPdfUrl) {
+    var loaded = await loadPdfFromScannedUrl(targetPdfUrl, scannedBrand);
+    if (loaded) {
+      closeQrModal();
+      toast("Loaded PDF");
+      return;
+    }
+  }
+
+  // 3. No uploaded PDF and no loadable remote PDF -> show HTML menu
+  goPage(1);
+  syncOutputView();
   closeQrModal();
+  toast("No PDF uploaded — showing HTML Menu");
 }
 
 /* =======================================================================
