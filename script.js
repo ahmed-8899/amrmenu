@@ -1666,8 +1666,6 @@ async function deleteUploadedPdf(targetBrand) {
   );
 }
 
-
-
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
@@ -1675,14 +1673,22 @@ async function applyQrQueryParamsOnLoad() {
   try {
     var params = new URLSearchParams(window.location.search || "");
     var qBrand = String(params.get("brand") || "").trim().toLowerCase();
+    var brandChanged = false;
+
     if (qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") {
       if (isButtonAllowed("allowBrandAmfrButton")) {
         brandKey = "allahMalak";
+        brandChanged = true;
       }
     } else if (qBrand === "continental") {
       if (isButtonAllowed("allowBrandContinentalButton")) {
         brandKey = "continental";
+        brandChanged = true;
       }
+    }
+
+    if (brandChanged && typeof applyBrand === "function") {
+      applyBrand();
     }
 
     var qPdf = String(params.get("pdf") || "").trim();
@@ -1698,6 +1704,7 @@ function normalizeLink(raw) {
   var cleaned = String(raw || "").trim();
   if (!cleaned) return "";
   if (/^data:application\/pdf/i.test(cleaned)) return cleaned;
+  if (/^blob:/i.test(cleaned)) return "";
   if (/^(?:\.\/|\.\.\/|\/)/.test(cleaned)) {
     try {
       return new URL(cleaned, window.location.href).href;
@@ -1710,39 +1717,53 @@ function normalizeLink(raw) {
 
 function getUploadedPdfLink() {
   if (
+    typeof hasUploadedPdf === "function" &&
+    hasUploadedPdf(brandKey) &&
     typeof uploadedPdfBlobUrls === "object" &&
     uploadedPdfBlobUrls &&
-    uploadedPdfBlobUrls[brandKey] &&
-    !deletedBrands[brandKey] &&
-    !(brandKey === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) &&
-    String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "").toLowerCase() !== "html"
+    uploadedPdfBlobUrls[brandKey]
   ) {
     return uploadedPdfBlobUrls[brandKey];
   }
   return "";
 }
 
-function getDefaultHostedUrl() {
-  var relativePdf = (typeof HOSTED_PDF_URLS === "object" && HOSTED_PDF_URLS && HOSTED_PDF_URLS[brandKey]) || "";
-  var pdfAllowed =
-    Boolean(relativePdf) &&
-    !deletedBrands[brandKey] &&
-    !(brandKey === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) &&
-    String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "").toLowerCase() !== "html";
+function getBrandQuerySlug(key = brandKey) {
+  return key === "allahMalak" ? "amfr" : "continental";
+}
 
+function getDefaultHostedUrl() {
+  var isHtmlMode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "").toLowerCase() === "html";
+  var hasUploaded = typeof hasUploadedPdf === "function" ? hasUploadedPdf(brandKey) : false;
+  var relativePdf =
+    !isHtmlMode &&
+    hasUploaded &&
+    typeof HOSTED_PDF_URLS === "object" &&
+    HOSTED_PDF_URLS &&
+    HOSTED_PDF_URLS[brandKey]
+      ? String(HOSTED_PDF_URLS[brandKey]).trim()
+      : "";
+
+  var baseHref = "";
   if (window.location.protocol === "http:" || window.location.protocol === "https:") {
-    if (pdfAllowed) {
-      try {
-        return new URL(relativePdf, window.location.href).href;
-      } catch (e) {}
-    }
-    return window.location.href.split("#")[0];
+    baseHref = window.location.href.split("#")[0];
+  } else if (typeof LIVE_BASE_URL === "string" && LIVE_BASE_URL.trim()) {
+    baseHref = LIVE_BASE_URL.trim();
   }
 
-  if (pdfAllowed && typeof LIVE_BASE_URL === "string" && LIVE_BASE_URL.trim()) {
+  if (baseHref) {
     try {
-      return new URL(relativePdf, LIVE_BASE_URL.trim()).href;
-    } catch (e) {}
+      var appUrl = new URL(baseHref);
+      appUrl.searchParams.set("brand", getBrandQuerySlug(brandKey));
+      if (relativePdf) {
+        var resolvedPdf = new URL(relativePdf, appUrl.href);
+        resolvedPdf.searchParams.set("v", String(Date.now()).slice(-6));
+        appUrl.searchParams.set("pdf", resolvedPdf.href);
+      } else {
+        appUrl.searchParams.delete("pdf");
+      }
+      return appUrl.href;
+    } catch (_) {}
   }
 
   return "";
@@ -1815,9 +1836,14 @@ function renderQr() {
       typeNote.textContent = "QR error: " + errMsg;
       return;
     }
-    typeNote.textContent = isShareableLink
-      ? "Phone-ready link active: " + payload
-      : "Local preview only: open on your live https:// site or paste a public https:// PDF link above for phone scanning.";
+    if (isShareableLink) {
+      var hasUploaded = typeof hasUploadedPdf === "function" ? hasUploadedPdf(brandKey) : false;
+      typeNote.textContent = hasUploaded
+        ? "Uploaded PDF active — phone-ready link: " + payload
+        : "HTML menu active — phone-ready link: " + payload;
+    } else {
+      typeNote.textContent = "Local preview only: open on your live https:// site or paste a public https:// PDF link above for phone scanning.";
+    }
   }
 
   if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
@@ -1984,7 +2010,9 @@ function stopCam() {
 
 async function scanImageFile(e) {
   var f = e.target.files && e.target.files[0];
+  e.target.value = "";
   if (!f) return;
+
   if (typeof window.BarcodeDetector === "function") {
     try {
       var bmp = await createImageBitmap(f);
@@ -1992,35 +2020,50 @@ async function scanImageFile(e) {
       var res = await det.detect(bmp);
       if (res && res[0] && res[0].rawValue) {
         onScanned(res[0].rawValue);
-        e.target.value = "";
         return;
       }
-    } catch (err) {}
+    } catch (_) {}
   }
-  onScanned(getQrPayload());
-  e.target.value = "";
+
+  toast("Could not read QR code from image; use 'Test Scan → PDF'");
 }
 
 function simulateScanOpenPdf() {
   onScanned(getQrPayload());
 }
 
-async function loadPdfFromScannedUrl(scannedUrl) {
+function buildCacheBustedPdfUrl(rawUrl) {
   try {
-    var res = await fetch(scannedUrl);
+    var u = new URL(rawUrl, window.location.href);
+    if (u.protocol === "http:" || u.protocol === "https:") {
+      u.searchParams.set("t", String(Date.now()));
+    }
+    return u.href;
+  } catch (_) {
+    return rawUrl;
+  }
+}
+
+async function loadPdfFromScannedUrl(scannedUrl, targetBrand = brandKey) {
+  try {
+    var fetchUrl = buildCacheBustedPdfUrl(scannedUrl);
+    var res = await fetch(fetchUrl, { cache: "no-store" });
     if (!res.ok) return false;
     var buf = await res.arrayBuffer();
     if (!buf || buf.byteLength === 0) return false;
     var bytesCopy = new Uint8Array(buf.byteLength);
     bytesCopy.set(new Uint8Array(buf));
     var blob = new Blob([bytesCopy], { type: "application/pdf" });
-    var fileName = (scannedUrl.split("/").pop() || (brandKey + "-menu.pdf")).split("?")[0];
-    deletedBrands[brandKey] = false;
-    if (brandKey === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
+    var fileName = (scannedUrl.split("/").pop() || (targetBrand + "-menu.pdf")).split("?")[0];
+    deletedBrands[targetBrand] = false;
+    if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
       setAmfrDeletedPersisted(false);
     }
-    setSyncPdfFlag(brandKey, true);
-    setBrandPdfEntry(brandKey, blob, bytesCopy, fileName, "qr-scan");
+    setSyncPdfFlag(targetBrand, true);
+    setBrandPdfEntry(targetBrand, blob, bytesCopy, fileName, "upload");
+    if (typeof updateBrandButtonLabels === "function") {
+      updateBrandButtonLabels();
+    }
     showAll = false;
     currentPage = 1;
     syncOutputView();
@@ -2038,8 +2081,25 @@ async function onScanned(val) {
 
   if (/^https?:\/\//i.test(cleaned)) {
     var targetPdfUrl = "";
+    var scannedBrand = brandKey;
     try {
       var parsed = new URL(cleaned);
+      var qBrand = String(parsed.searchParams.get("brand") || "").trim().toLowerCase();
+      if ((qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") && isButtonAllowed("allowBrandAmfrButton")) {
+        scannedBrand = "allahMalak";
+      } else if (qBrand === "continental" && isButtonAllowed("allowBrandContinentalButton")) {
+        scannedBrand = "continental";
+      }
+
+      if (scannedBrand !== brandKey) {
+        brandKey = scannedBrand;
+        currentPage = 1;
+        showAll = false;
+        if (typeof applyBrand === "function") {
+          applyBrand();
+        }
+      }
+
       var paramPdf = parsed.searchParams.get("pdf");
       if (paramPdf) {
         targetPdfUrl = new URL(paramPdf, parsed.href).href;
@@ -2053,13 +2113,20 @@ async function onScanned(val) {
     }
 
     if (targetPdfUrl) {
-      var loaded = await loadPdfFromScannedUrl(targetPdfUrl);
+      var loaded = await loadPdfFromScannedUrl(targetPdfUrl, scannedBrand);
       if (loaded) {
         closeQrModal();
-        toast("Loaded scanned PDF");
+        toast("Loaded updated PDF");
         return;
       }
-      toast("Could not load PDF from link; opening link");
+    }
+
+    // Same-device uploaded PDF fallback when scanning a link without a reachable remote PDF
+    if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(scannedBrand)) {
+      syncOutputView();
+      closeQrModal();
+      toast("Showing uploaded PDF");
+      return;
     }
 
     window.open(cleaned, "_blank", "noopener,noreferrer");
@@ -2077,7 +2144,10 @@ async function onScanned(val) {
       bytesCopy.set(new Uint8Array(buf));
       deletedBrands[brandKey] = false;
       setSyncPdfFlag(brandKey, true);
-      setBrandPdfEntry(brandKey, blob, bytesCopy, brandKey + "-scanned.pdf", "qr-scan");
+      setBrandPdfEntry(brandKey, blob, bytesCopy, brandKey + "-scanned.pdf", "upload");
+      if (typeof updateBrandButtonLabels === "function") {
+        updateBrandButtonLabels();
+      }
       showAll = false;
       currentPage = 1;
       syncOutputView();
@@ -2089,11 +2159,12 @@ async function onScanned(val) {
 
   if (shouldShowPdfOutput(brandKey)) {
     syncOutputView();
+    toast("Showing uploaded PDF");
   } else {
     goPage(1);
+    toast("Showing HTML Menu");
   }
   closeQrModal();
-  toast("Showing Menu");
 }
 
 /* =======================================================================
