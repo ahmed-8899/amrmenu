@@ -699,16 +699,11 @@ function clearBrandPdfEntry(key) {
   setSyncPdfFlag(key, false);
 }
 
-function canHaveHostedPdf(key = brandKey) {
+async function tryFetchHostedPdf(key) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
-  const relUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS[key]) || "";
-  if (!relUrl) return false;
-  return window.location.protocol === "http:" || window.location.protocol === "https:";
-}
+  if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
 
-async function tryFetchHostedPdf(key) {
-  if (!canHaveHostedPdf(key)) return false;
   const relUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS[key]) || "";
   if (!relUrl) return false;
 
@@ -760,7 +755,7 @@ async function loadSavedPdfsFromStorage() {
   if (activeBrandChanged) {
     renderQr();
     syncOutputView();
-  } else {
+  } else if (!hasUploadedPdf(brandKey)) {
     syncOutputView();
   }
 }
