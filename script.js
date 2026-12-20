@@ -502,7 +502,9 @@ const BRAND_MENUS = {
   allahMalak: AMFR_MENU_PAGES
 };
 
-// Section E Starts from here
+// =======================================================================
+// SECTION E: PDF STORAGE, UPLOADED-ONLY CHECK & BRAND VIEW SYNC
+// =======================================================================
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
@@ -699,29 +701,10 @@ function clearBrandPdfEntry(key) {
   setSyncPdfFlag(key, false);
 }
 
-async function tryFetchHostedPdf(key) {
-  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
-  if (mode === "html" || deletedBrands[key]) return false;
-  if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
-
-  const relUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS[key]) || "";
-  if (!relUrl) return false;
-
-  try {
-    const resolvedUrl = new URL(relUrl, window.location.href).href;
-    const res = await fetch(resolvedUrl);
-    if (!res.ok) return false;
-    const buf = await res.arrayBuffer();
-    if (!buf || buf.byteLength === 0) return false;
-    const bytesCopy = new Uint8Array(buf.byteLength);
-    bytesCopy.set(new Uint8Array(buf));
-    const blob = new Blob([bytesCopy], { type: "application/pdf" });
-    const fileName = relUrl.split("/").pop() || `${key}-menu.pdf`;
-    setBrandPdfEntry(key, blob, bytesCopy, fileName, "hosted");
-    return true;
-  } catch (_) {
-    return false;
-  }
+// Kept only for compatibility; not used in loadSavedPdfsFromStorage so
+// un-uploaded brands always fall back to their built-in HTML menu.
+async function tryFetchHostedPdf(_key) {
+  return false;
 }
 
 async function loadSavedPdfsFromStorage() {
@@ -730,8 +713,10 @@ async function loadSavedPdfsFromStorage() {
   let activeBrandChanged = false;
 
   for (const key of brands) {
-    if (deletedBrands[key]) continue;
-    let loaded = false;
+    if (deletedBrands[key]) {
+      setSyncPdfFlag(key, false);
+      continue;
+    }
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -739,28 +724,25 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
-        loaded = true;
         if (key === brandKey) activeBrandChanged = true;
       } else {
         setSyncPdfFlag(key, false);
       }
-    } catch (_) {}
-
-    if (!loaded) {
-      const fetched = await tryFetchHostedPdf(key);
-      if (fetched && key === brandKey) activeBrandChanged = true;
+    } catch (_) {
+      setSyncPdfFlag(key, false);
     }
   }
 
+  applyBrand();
   if (activeBrandChanged) {
     renderQr();
-    syncOutputView();
-  } else if (!hasUploadedPdf(brandKey)) {
-    syncOutputView();
   }
+  syncOutputView();
 }
 
-// section f starts from here
+// =======================================================================
+// SECTION F: PERMISSION & FEATURE FLAG HELPERS
+// =======================================================================
 function isButtonAllowed(permissionName) {
   if (
     typeof BACKEND_ACCESS_CONFIG === "undefined" ||
@@ -827,9 +809,9 @@ function applyBackendFeatureFlags() {
   }
 }
 
-/* =======================================================================
-   4G. BRAND SWITCHING & MENU PAGE RENDERING
-   ======================================================================= */
+// =======================================================================
+// SECTION G: BRAND SWITCHING, PDF-VS-HTML GATE & MENU PAGE RENDERING
+// =======================================================================
 function esc(s) {
   return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 }
@@ -844,6 +826,39 @@ function toast(msg) {
   window._t = setTimeout(() => el.classList.add("opacity-0"), 2400);
 }
 
+function hasUploadedPdf(key = brandKey) {
+  const cur = uploadedPdfs[key];
+  if (deletedBrands[key] || !cur || (!cur.file && !cur.bytes)) return false;
+  return cur.source === "upload" || cur.source === "db";
+}
+
+function hasPendingSyncPdf(key = brandKey) {
+  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+  if (mode === "html" || deletedBrands[key]) return false;
+  return !hasUploadedPdf(key) && getSyncPdfFlag(key);
+}
+
+function shouldShowPdfOutput(key = brandKey) {
+  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+  if (mode === "html") return false;
+  return hasUploadedPdf(key);
+}
+
+function updateBrandButtonLabels() {
+  const amfrHasPdf = hasUploadedPdf("allahMalak");
+  const contHasPdf = hasUploadedPdf("continental");
+
+  const btnAmfr = document.getElementById("btn-amfr");
+  const btnCont = document.getElementById("btn-continental");
+
+  if (btnAmfr) {
+    btnAmfr.textContent = amfrHasPdf ? "AMFR (PDF)" : "AMFR (HTML)";
+  }
+  if (btnCont) {
+    btnCont.textContent = contHasPdf ? "Continental (PDF)" : "Continental (HTML)";
+  }
+}
+
 function selectBrand(nextKey) {
   if (nextKey === "allahMalak" && !isButtonAllowed("allowBrandAmfrButton")) return;
   if (nextKey === "continental" && !isButtonAllowed("allowBrandContinentalButton")) return;
@@ -853,7 +868,8 @@ function selectBrand(nextKey) {
   showAll = false;
   applyBrand();
   renderQr();
-  toast(`Switched to ${BRANDS[brandKey].short} Menu`);
+  const modeLabel = shouldShowPdfOutput(brandKey) ? "PDF" : "HTML Menu";
+  toast(`Switched to ${BRANDS[brandKey].short} (${modeLabel})`);
 }
 
 function applyBrand() {
@@ -866,6 +882,8 @@ function applyBrand() {
   if (hdrNameEl) hdrNameEl.textContent = b.name;
   if (hdrUrduEl) hdrUrduEl.textContent = b.urdu;
   document.title = `${b.name} ${b.urdu} — Menu App`;
+
+  updateBrandButtonLabels();
 
   const btnAmfr = document.getElementById("btn-amfr");
   const btnCont = document.getElementById("btn-continental");
