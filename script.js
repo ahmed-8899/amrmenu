@@ -757,12 +757,28 @@ async function loadSavedPdfsFromStorage() {
     }
   }
 
-  if (activeBrandChanged) {
+ if (activeBrandChanged) {
+    applyBrand();
     renderQr();
-    syncOutputView();
-  } else {
-    syncOutputView();
   }
+  syncOutputView();
+  prewarmPdfDocuments();
+}
+
+function prewarmPdfDocuments() {
+  ["continental", "allahMalak"].forEach((key) => {
+    const entry = uploadedPdfs[key];
+    if (!entry || !entry.file) return;
+    if (typeof hasUploadedPdf === "function" && !hasUploadedPdf(key) && entry.source !== "hosted") return;
+    ensurePdfDocument(entry)
+      .then((doc) => {
+        if (doc && doc.numPages > 0) {
+          entry.totalPages = Number(doc.numPages) || 0;
+          return buildPdfPageFrame(doc, entry, 1, entry.totalPages);
+        }
+      })
+      .catch(() => {});
+  });
 }
 
 // section f starts from here
@@ -894,7 +910,8 @@ function applyBrand() {
 
 function hasUploadedPdf(key = brandKey) {
   const cur = uploadedPdfs[key];
-  return Boolean(!deletedBrands[key] && cur && (cur.file || cur.bytes));
+  if (deletedBrands[key] || !cur || (!cur.file && !cur.bytes)) return false;
+  return cur.source === "upload" || cur.source === "db" || cur.source === "hosted";
 }
 
 function hasPendingSyncPdf(key = brandKey) {
@@ -1276,8 +1293,11 @@ function toggleShowAll() {
 
 
 /* =======================================================================
-   4H. MID-LEFT & MID-RIGHT MENU PAGE NAVIGATION ARROWS
+   4H. MID-LEFT & MID-RIGHT MENU PAGE NAVIGATION ARROWS & FAST PDF ENGINE
    ======================================================================= */
+const LOCAL_PDF_WORKER_SRC = "./pdf.worker.min.js";
+const PDF_FAST_SCALE = window.innerWidth < 640 ? 0.58 : 0.72;
+
 function bindMidPageArrows() {
   const prevArrow = document.getElementById("btn-mid-prev");
   const nextArrow = document.getElementById("btn-mid-next");
@@ -1338,9 +1358,8 @@ async function ensurePdfDocument(pdfData) {
   }
   if (!window.pdfjsLib || !pdfData.file) return null;
 
-  if (!window.pdfjsLib.GlobalWorkerOptions.workerSrc) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  if (window.pdfjsLib.GlobalWorkerOptions) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = LOCAL_PDF_WORKER_SRC;
   }
 
   pdfData.docPromise = (async () => {
@@ -1380,7 +1399,7 @@ async function buildPdfPageFrame(pdf, pdfData, pNum, totalPages) {
   const renderPromise = (async () => {
     try {
       const page = await pdf.getPage(pNum);
-      const vp = page.getViewport({ scale: 0.75 });
+      const vp = page.getViewport({ scale: PDF_FAST_SCALE });
 
       const frame = document.createElement("div");
       frame.className = "pdf-sheet-frame";
@@ -1433,6 +1452,22 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
   })();
 }
 
+function prewarmPdfDocuments() {
+  ["continental", "allahMalak"].forEach((key) => {
+    const entry = uploadedPdfs[key];
+    if (typeof hasUploadedPdf === "function" && !hasUploadedPdf(key)) return;
+    if (!entry || !entry.file) return;
+    ensurePdfDocument(entry)
+      .then((doc) => {
+        if (doc && doc.numPages > 0) {
+          entry.totalPages = Number(doc.numPages) || 0;
+          return buildPdfPageFrame(doc, entry, 1, entry.totalPages);
+        }
+      })
+      .catch(() => {});
+  });
+}
+
 async function renderPdfToStage(targetBrand, pdfData) {
   const upBox = document.getElementById("uploaded-pages");
   if (!upBox || !pdfData || !pdfData.file) return;
@@ -1453,9 +1488,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
 
   if (!requestedModeAll && pdfData.pageCache.has(requestedPage)) {
-    const cachedFrame = pdfData.pageCache.get(requestedPage);
-    upBox.innerHTML = "";
-    upBox.appendChild(cachedFrame);
+    upBox.replaceChildren(pdfData.pageCache.get(requestedPage));
     updatePageVisibility();
     if (pdfData.pdfDoc && pdfData.totalPages > 1) {
       preRenderRemainingPdfPages(pdfData.pdfDoc, pdfData, pdfData.totalPages, requestedPage);
@@ -1464,21 +1497,24 @@ async function renderPdfToStage(targetBrand, pdfData) {
   }
 
   if (requestedModeAll && pdfData.totalPages > 0) {
+    const cachedFrames = [];
     let allCached = true;
     for (let pNum = 1; pNum <= pdfData.totalPages; pNum++) {
       if (!pdfData.pageCache.has(pNum)) {
         allCached = false;
         break;
       }
+      cachedFrames.push(pdfData.pageCache.get(pNum));
     }
     if (allCached) {
-      upBox.innerHTML = "";
-      for (let pNum = 1; pNum <= pdfData.totalPages; pNum++) {
-        upBox.appendChild(pdfData.pageCache.get(pNum));
-      }
+      upBox.replaceChildren(...cachedFrames);
       updatePageVisibility();
       return;
     }
+  }
+
+  if (!upBox.querySelector("canvas")) {
+    upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Loading PDF page ${requestedPage}…</div></div>`;
   }
 
   try {
@@ -1493,7 +1529,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
       updatePageVisibility();
 
       if (requestedModeAll) {
-        const frag = document.createDocumentFragment();
+        const frames = [];
         for (let pNum = 1; pNum <= total; pNum++) {
           const frame = await buildPdfPageFrame(pdf, pdfData, pNum, total);
           if (
@@ -1504,10 +1540,9 @@ async function renderPdfToStage(targetBrand, pdfData) {
           ) {
             return;
           }
-          frag.appendChild(frame);
+          frames.push(frame);
         }
-        upBox.innerHTML = "";
-        upBox.appendChild(frag);
+        upBox.replaceChildren(...frames);
         updatePageVisibility();
         return;
       }
@@ -1522,8 +1557,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
         return;
       }
 
-      upBox.innerHTML = "";
-      upBox.appendChild(firstFrame);
+      upBox.replaceChildren(firstFrame);
       updatePageVisibility();
 
       if (total > 1) {
@@ -1535,10 +1569,6 @@ async function renderPdfToStage(targetBrand, pdfData) {
 
   if (brandKey === targetBrand && uploadedPdfs[targetBrand] === pdfData && pdfData.url) {
     updatePageVisibility();
-    const pageHash = `#page=${requestedPage}`;
-    const nextSrc = `${pdfData.url}${pageHash}`;
-    upBox.innerHTML = "";
-
     const frame = document.createElement("div");
     frame.className = "pdf-sheet-frame";
     frame.style.maxWidth = "920px";
@@ -1548,12 +1578,12 @@ async function renderPdfToStage(targetBrand, pdfData) {
     label.textContent = pdfData.totalPages > 0 ? `Page ${requestedPage} of ${pdfData.totalPages}` : `Page ${requestedPage}`;
 
     const iframe = document.createElement("iframe");
-    iframe.src = nextSrc;
+    iframe.src = `${pdfData.url}#page=${requestedPage}`;
     iframe.className = "mx-auto block w-full h-[78vh] rounded-xl bg-white border border-black/15";
 
     frame.appendChild(label);
     frame.appendChild(iframe);
-    upBox.appendChild(frame);
+    upBox.replaceChildren(frame);
   }
 }
 
@@ -1567,7 +1597,7 @@ function syncOutputView() {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     renderPdfToStage(brandKey, cur);
-  } else if (isPdfCheckPending(brandKey)) {
+  } else if (typeof isPdfCheckPending === "function" && isPdfCheckPending(brandKey)) {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     if (!upBox.children.length) {
