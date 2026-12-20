@@ -699,11 +699,16 @@ function clearBrandPdfEntry(key) {
   setSyncPdfFlag(key, false);
 }
 
-async function tryFetchHostedPdf(key) {
+function canHaveHostedPdf(key = brandKey) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
-  if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return false;
+  const relUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS[key]) || "";
+  if (!relUrl) return false;
+  return window.location.protocol === "http:" || window.location.protocol === "https:";
+}
 
+async function tryFetchHostedPdf(key) {
+  if (!canHaveHostedPdf(key)) return false;
   const relUrl = (typeof HOSTED_PDF_URLS !== "undefined" && HOSTED_PDF_URLS[key]) || "";
   if (!relUrl) return false;
 
@@ -755,7 +760,7 @@ async function loadSavedPdfsFromStorage() {
   if (activeBrandChanged) {
     renderQr();
     syncOutputView();
-  } else if (!hasUploadedPdf(brandKey)) {
+  } else {
     syncOutputView();
   }
 }
@@ -880,7 +885,7 @@ function applyBrand() {
       : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
   }
 
-  if (!shouldShowPdfOutput(brandKey) && !hasPendingSyncPdf(brandKey)) {
+  if (!shouldShowPdfOutput(brandKey) && !isPdfCheckPending(brandKey)) {
     renderBuiltInPages();
   }
   syncOutputView();
@@ -896,6 +901,11 @@ function hasPendingSyncPdf(key = brandKey) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
   return !hasUploadedPdf(key) && getSyncPdfFlag(key);
+}
+
+function isPdfCheckPending(key = brandKey) {
+  if (hasUploadedPdf(key)) return false;
+  return hasPendingSyncPdf(key) || canHaveHostedPdf(key);
 }
 
 function shouldShowPdfOutput(key = brandKey) {
@@ -1557,9 +1567,12 @@ function syncOutputView() {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     renderPdfToStage(brandKey, cur);
-  } else if (hasPendingSyncPdf(brandKey)) {
+  } else if (isPdfCheckPending(brandKey)) {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
+    if (!upBox.children.length) {
+      upBox.innerHTML = `<div class="pdf-sheet-frame text-center py-10 text-xs font-bold opacity-75">Loading PDF menu…</div>`;
+    }
   } else {
     if (!builtInEl.children.length) {
       renderBuiltInPages();
