@@ -896,16 +896,20 @@ async function onScanned(val) {
     let parsed = null;
     try { parsed = new URL(cleaned); } catch (_) {}
     const mappedBrand = parsed ? normalizeQrBrandKey(parsed.searchParams.get("brand")) : "";
-    const samePage = parsed && `${parsed.origin}${parsed.pathname}` === `${location.origin}${location.pathname}`;
-    if (!samePage) {
+    const isMenuAppUrl = parsed && parsed.origin === location.origin && parsed.pathname.includes("amrmenu");
+
+    if (!isMenuAppUrl && parsed && `${parsed.origin}${parsed.pathname}` !== `${location.origin}${location.pathname}`) {
       window.open(cleaned, "_blank", "noopener,noreferrer");
       closeQrModal();
       return;
     }
     if (mappedBrand && BRANDS[mappedBrand]) brandKey = mappedBrand;
     forceHtmlFromLink = true;
-    currentPage = 1; showAll = false;
-    applyBrand(); renderQr(); closeQrModal();
+    currentPage = 1;
+    showAll = false;
+    applyBrand();
+    renderQr();
+    closeQrModal();
     toast("Showing HTML Menu");
     return;
   }
