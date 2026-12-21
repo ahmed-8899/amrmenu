@@ -2,6 +2,10 @@
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
 
+   // 0. DEFAULT FIRST BRAND ON LOAD:
+//    - "allahMalak"  : Opens AMFR first
+//    - "continental" : Opens Continental first
+const DEFAULT_BRAND = "allahmalak"; // Options: "allahMalak" | "continental"
 // 1. OUTPUT DISPLAY MODE:
 //    - "pdf"  : Shows uploaded/saved/hosted PDF if available (otherwise shows built-in HTML menu).
 //    - "html" : Always shows built-in HTML menu cards, ignoring PDFs.
@@ -507,10 +511,10 @@ const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
 const PDF_FLAG_STORAGE_PREFIX = "menu_has_pdf_";
-const PDF_RENDER_SCALE = 0.8;
+const PDF_RENDER_SCALE = 0.85;
 const LOCAL_PDF_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-let brandKey = "continental";
+let brandKey = "allahMalak";
 let currentPage = 1;
 let showAll = false;
 let customUrl = "";
@@ -733,7 +737,10 @@ async function loadSavedPdfsFromStorage() {
   let activeBrandChanged = false;
 
   for (const key of brands) {
-    if (deletedBrands[key]) continue;
+    if (deletedBrands[key]) {
+      setSyncPdfFlag(key, false);
+      continue;
+    }
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -745,7 +752,9 @@ async function loadSavedPdfsFromStorage() {
       } else {
         setSyncPdfFlag(key, false);
       }
-    } catch (_) {}
+    } catch (_) {
+      setSyncPdfFlag(key, false);
+    }
   }
 
   if (activeBrandChanged) {
@@ -873,7 +882,7 @@ function isPdfCheckPending(key = brandKey) {
 }
 
 function shouldShowPdfOutput(key = brandKey) {
-  if (key === "allahMalak") return false; // Always use HTML menu for AMFR
+  
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html") return false;
   return hasPdf(key);
@@ -1649,18 +1658,52 @@ async function deleteUploadedPdf(targetBrand) {
   );
 }
 
-
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
-function getUploadedPdfLink() {
+function normalizeQrBrandKey(raw) {
+  if (typeof normalizeBrandKey === "function") {
+    return normalizeBrandKey(raw);
+  }
+  const cleaned = String(raw || "").trim().toLowerCase();
+  if (cleaned === "amfr" || cleaned === "allahmalak" || cleaned === "allah_malak") {
+    return "allahMalak";
+  }
+  if (cleaned === "continental") {
+    return "continental";
+  }
   return "";
 }
 
+function getUploadedPdfLink() {
+  if (typeof canHaveHostedPdf === "function" && !canHaveHostedPdf(brandKey)) {
+    return "";
+  }
+  const hostedRel =
+    typeof HOSTED_PDF_URLS === "object" && HOSTED_PDF_URLS
+      ? String(HOSTED_PDF_URLS[brandKey] || "").trim()
+      : "";
+  if (!hostedRel) return "";
+  try {
+    const base =
+      window.location.protocol === "http:" || window.location.protocol === "https:"
+        ? window.location.href
+        : typeof LIVE_BASE_URL === "string" && LIVE_BASE_URL.trim()
+          ? LIVE_BASE_URL.trim()
+          : "";
+    return base ? new URL(hostedRel, base).href : hostedRel;
+  } catch (_) {
+    return hostedRel;
+  }
+}
+
 function getDefaultHostedUrl() {
-  const base = (window.location.protocol === "http:" || window.location.protocol === "https:")
-    ? window.location.href.split("#")[0]
-    : (typeof LIVE_BASE_URL === "string" ? LIVE_BASE_URL.trim() : "");
+  const base =
+    window.location.protocol === "http:" || window.location.protocol === "https:"
+      ? window.location.href.split("#")[0]
+      : typeof LIVE_BASE_URL === "string"
+        ? LIVE_BASE_URL.trim()
+        : "";
   if (!base) return "";
   try {
     const u = new URL(base);
@@ -1674,17 +1717,18 @@ function getDefaultHostedUrl() {
 async function applyQrQueryParamsOnLoad() {
   try {
     const params = new URLSearchParams(window.location.search || "");
-    const qBrand = String(params.get("brand") || "").trim().toLowerCase();
-    if (qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") {
-      if (isButtonAllowed("allowBrandAmfrButton")) brandKey = "allahMalak";
-    } else if (qBrand === "continental") {
-      if (isButtonAllowed("allowBrandContinentalButton")) brandKey = "continental";
+    const mapped = normalizeQrBrandKey(params.get("brand"));
+    if (mapped && BRANDS && BRANDS[mapped]) {
+      brandKey = mapped;
+    }
+    if (typeof reconcileBrandWithPermissions === "function") {
+      reconcileBrandWithPermissions(brandKey);
     }
   } catch (_) {}
 }
 
 function normalizeLink(raw) {
-  var cleaned = String(raw || "").trim();
+  const cleaned = String(raw || "").trim();
   if (!cleaned) return "";
   if (/^data:application\/pdf/i.test(cleaned)) return cleaned;
   if (/^(?:\.\/|\.\.\/|\/)/.test(cleaned)) {
@@ -1698,56 +1742,57 @@ function normalizeLink(raw) {
 }
 
 function getQrPayload() {
-  var customLink = normalizeLink(customUrl);
+  const customLink = normalizeLink(customUrl);
   if (customLink) {
     return customLink;
   }
-  var hosted = getDefaultHostedUrl();
+  const hosted = getDefaultHostedUrl();
   if (hosted && /^https?:\/\//i.test(hosted)) {
     return hosted;
   }
-  var uploadedLink = getUploadedPdfLink();
+  const uploadedLink = getUploadedPdfLink();
   if (uploadedLink) {
     return uploadedLink;
   }
-  var b = BRANDS[brandKey];
-  return b.name + " " + b.urdu + " | " + b.address + " | Tel: " + b.phone + " | " + b.tax;
+  const b = (BRANDS && BRANDS[brandKey]) || (BRANDS && BRANDS.allahMalak) || null;
+  if (!b) return "";
+  return `${b.name} ${b.urdu} | ${b.address} | Tel: ${b.phone} | ${b.tax}`;
 }
 
 function onQrUrlInput(v) {
-  var inputEl = document.getElementById("qr-url-input");
+  const inputEl = document.getElementById("qr-url-input");
   customUrl = String((inputEl ? inputEl.value : v) || "").trim();
   renderQr();
 }
 
 function renderQr() {
-  var b = BRANDS[brandKey];
-  var qrLabelEl = document.getElementById("qr-label");
-  if (qrLabelEl) qrLabelEl.textContent = b.name + " " + b.urdu;
+  const b = (BRANDS && BRANDS[brandKey]) || (BRANDS && BRANDS.allahMalak) || null;
+  const qrLabelEl = document.getElementById("qr-label");
+  if (qrLabelEl && b) qrLabelEl.textContent = `${b.name} ${b.urdu}`;
 
-  var urlInput = document.getElementById("qr-url-input");
+  const urlInput = document.getElementById("qr-url-input");
   if (urlInput && document.activeElement !== urlInput && urlInput.value !== customUrl) {
     urlInput.value = customUrl;
   }
 
-  var payload = getQrPayload();
-  var isShareableLink = /^https?:\/\//i.test(payload);
+  const payload = getQrPayload();
+  const isShareableLink = /^https?:\/\//i.test(payload);
 
-  var box = document.getElementById("qr-payload-box");
+  const box = document.getElementById("qr-payload-box");
   if (box) {
     box.value = payload;
   }
 
-  var typeNote = document.getElementById("qr-type-note");
-  var canvas = document.getElementById("qr-canvas");
+  const typeNote = document.getElementById("qr-type-note");
+  const canvas = document.getElementById("qr-canvas");
   if (!canvas) return;
 
-  var baseSize = 240;
+  const baseSize = 240;
   canvas.width = baseSize;
   canvas.height = baseSize;
 
-  var ctx = canvas.getContext("2d");
-  var fg = "#000000";
+  const ctx = canvas.getContext("2d");
+  const fg = "#000000";
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1777,10 +1822,7 @@ function renderQr() {
         {
           width: baseSize,
           margin: 4,
-          color: {
-            dark: fg,
-            light: "#FFFFFF"
-          }
+          color: { dark: fg, light: "#FFFFFF" }
         },
         function (err) {
           if (err) {
@@ -1799,7 +1841,7 @@ function renderQr() {
 
   if (typeof window.QRCode === "function") {
     try {
-      var tempHost = document.createElement("div");
+      const tempHost = document.createElement("div");
       new window.QRCode(tempHost, {
         text: payload,
         width: baseSize,
@@ -1807,8 +1849,8 @@ function renderQr() {
         colorDark: fg,
         colorLight: "#FFFFFF"
       });
-      var generatedImg = tempHost.querySelector("img");
-      var generatedCanvas = tempHost.querySelector("canvas");
+      const generatedImg = tempHost.querySelector("img");
+      const generatedCanvas = tempHost.querySelector("canvas");
       if (generatedCanvas) {
         canvas.width = generatedCanvas.width || baseSize;
         canvas.height = generatedCanvas.height || baseSize;
@@ -1817,7 +1859,7 @@ function renderQr() {
         return;
       }
       if (generatedImg) {
-        var drawFromImg = function () {
+        const drawFromImg = function () {
           canvas.width = generatedImg.naturalWidth || baseSize;
           canvas.height = generatedImg.naturalHeight || baseSize;
           ctx.fillStyle = "#FFFFFF";
@@ -1846,7 +1888,7 @@ function renderQr() {
 
 function openQrModal() {
   if (!isButtonAllowed("allowQrScanButton")) return;
-  var m = document.getElementById("qr-modal");
+  const m = document.getElementById("qr-modal");
   if (!m) return;
   m.classList.remove("hidden");
   m.classList.add("flex");
@@ -1855,26 +1897,26 @@ function openQrModal() {
 
 function closeQrModal() {
   stopCam();
-  var m = document.getElementById("qr-modal");
+  const m = document.getElementById("qr-modal");
   if (!m) return;
   m.classList.add("hidden");
   m.classList.remove("flex");
 }
 
 function downloadQrPng() {
-  var canvas = document.getElementById("qr-canvas");
+  const canvas = document.getElementById("qr-canvas");
   if (!canvas) return;
-  var a = document.createElement("a");
-  a.download = brandKey + "-menu-qr.png";
+  const a = document.createElement("a");
+  a.download = `${brandKey}-menu-qr.png`;
   a.href = canvas.toDataURL("image/png");
   a.click();
   toast("QR PNG saved");
 }
 
 async function startCam() {
-  var msg = document.getElementById("cam-msg");
-  var badge = document.getElementById("cam-status");
-  var video = document.getElementById("cam-video");
+  const msg = document.getElementById("cam-msg");
+  const badge = document.getElementById("cam-status");
+  const video = document.getElementById("cam-video");
   if (!msg || !badge || !video) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     msg.textContent = "Camera not available here. Use 'Test Scan → PDF'.";
@@ -1882,23 +1924,30 @@ async function startCam() {
   }
   try {
     stopCam();
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    const nextStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false
+    });
+    stream = nextStream;
     video.srcObject = stream;
     video.classList.remove("hidden");
     msg.classList.add("hidden");
     await video.play();
     badge.textContent = "Scanning";
-    var det = typeof window.BarcodeDetector === "function" ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
-    var loop = async function () {
-      if (!stream) return;
+    const det =
+      typeof window.BarcodeDetector === "function"
+        ? new window.BarcodeDetector({ formats: ["qr_code"] })
+        : null;
+    const loop = async function () {
+      if (!stream || stream !== nextStream) return;
       if (det && video.readyState >= 2) {
         try {
-          var res = await det.detect(video);
+          const res = await det.detect(video);
           if (res && res[0] && res[0].rawValue) {
             onScanned(res[0].rawValue);
             return;
           }
-        } catch (e) {}
+        } catch (_) {}
       }
       raf = requestAnimationFrame(loop);
     };
@@ -1906,7 +1955,8 @@ async function startCam() {
   } catch (err) {
     badge.textContent = "Unavailable";
     msg.classList.remove("hidden");
-    msg.textContent = "Camera blocked/unavailable (" + (err.message || "permission") + "). Use 'Test Scan → PDF'.";
+    msg.textContent =
+      "Camera blocked/unavailable (" + (err && err.message ? err.message : "permission") + "). Use 'Test Scan → PDF'.";
   }
 }
 
@@ -1919,9 +1969,9 @@ function stopCam() {
     });
     stream = null;
   }
-  var v = document.getElementById("cam-video");
-  var msg = document.getElementById("cam-msg");
-  var badge = document.getElementById("cam-status");
+  const v = document.getElementById("cam-video");
+  const msg = document.getElementById("cam-msg");
+  const badge = document.getElementById("cam-status");
   if (v) {
     v.pause();
     v.srcObject = null;
@@ -1932,19 +1982,19 @@ function stopCam() {
 }
 
 async function scanImageFile(e) {
-  var f = e.target.files && e.target.files[0];
+  const f = e && e.target && e.target.files && e.target.files[0];
   if (!f) return;
   if (typeof window.BarcodeDetector === "function") {
     try {
-      var bmp = await createImageBitmap(f);
-      var det = new window.BarcodeDetector({ formats: ["qr_code"] });
-      var res = await det.detect(bmp);
+      const bmp = await createImageBitmap(f);
+      const det = new window.BarcodeDetector({ formats: ["qr_code"] });
+      const res = await det.detect(bmp);
       if (res && res[0] && res[0].rawValue) {
         onScanned(res[0].rawValue);
         e.target.value = "";
         return;
       }
-    } catch (err) {}
+    } catch (_) {}
   }
   onScanned(getQrPayload());
   e.target.value = "";
@@ -1961,24 +2011,36 @@ async function onScanned(val) {
   if (lastScanEl) lastScanEl.textContent = "Last scan: " + cleaned;
 
   if (/^https?:\/\//i.test(cleaned)) {
-    let brandChanged = false;
+    let parsed = null;
+    let mappedBrand = "";
     try {
-      const parsed = new URL(cleaned);
-      const qBrand = String(parsed.searchParams.get("brand") || "").trim().toLowerCase();
-      if ((qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") && isButtonAllowed("allowBrandAmfrButton")) {
-        brandChanged = brandKey !== "allahMalak";
-        brandKey = "allahMalak";
-      } else if (qBrand === "continental" && isButtonAllowed("allowBrandContinentalButton")) {
-        brandChanged = brandKey !== "continental";
-        brandKey = "continental";
-      }
-      if (brandChanged) applyBrand();
+      parsed = new URL(cleaned);
+      mappedBrand = normalizeQrBrandKey(parsed.searchParams.get("brand"));
     } catch (_) {}
 
-    window.open(cleaned, "_blank", "noopener,noreferrer");
-    closeQrModal();
-    toast("Opened scanned menu link");
-    return;
+    const prevBrand = brandKey;
+    if (mappedBrand && BRANDS && BRANDS[mappedBrand]) {
+      brandKey = mappedBrand;
+      if (typeof reconcileBrandWithPermissions === "function") {
+        reconcileBrandWithPermissions(mappedBrand);
+      }
+      if (brandKey !== prevBrand) {
+        currentPage = 1;
+        showAll = false;
+        applyBrand();
+        renderQr();
+      }
+    }
+
+    const currentOriginPath = `${window.location.origin}${window.location.pathname}`;
+    const isSameAppPage = parsed && `${parsed.origin}${parsed.pathname}` === currentOriginPath;
+
+    if (!isSameAppPage) {
+      window.open(cleaned, "_blank", "noopener,noreferrer");
+      closeQrModal();
+      toast("Opened scanned menu link");
+      return;
+    }
   }
 
   if (shouldShowPdfOutput(brandKey)) {
@@ -2020,6 +2082,13 @@ async function loadRemoteButtonPermissions() {
     if (typeof BACKEND_ACCESS_CONFIG === "object" && BACKEND_ACCESS_CONFIG !== null) {
       Object.assign(BACKEND_ACCESS_CONFIG, remoteFlags);
     }
+
+    const changed = reconcileBrandWithPermissions(remoteFlags.defaultBrand);
+    if (changed) {
+      applyBrand();
+      renderQr();
+    }
+
     applyBackendFeatureFlags();
   } catch (_) {
     applyBackendFeatureFlags();
@@ -2029,16 +2098,18 @@ async function loadRemoteButtonPermissions() {
 function applyQueryBrandImmediate() {
   try {
     const params = new URLSearchParams(window.location.search || "");
-    const qBrand = String(params.get("brand") || "").trim().toLowerCase();
-    if (qBrand === "amfr" || qBrand === "allahmalak" || qBrand === "allah_malak") {
-      if (isButtonAllowed("allowBrandAmfrButton")) {
-        brandKey = "allahMalak";
-      }
-    } else if (qBrand === "continental") {
-      if (isButtonAllowed("allowBrandContinentalButton")) {
-        brandKey = "continental";
+    const mapped = normalizeBrandKey(params.get("brand"));
+    if (mapped === "allahMalak" && isButtonAllowed("allowBrandAmfrButton")) {
+      brandKey = "allahMalak";
+    } else if (mapped === "continental" && isButtonAllowed("allowBrandContinentalButton")) {
+      brandKey = "continental";
+    } else if (typeof DEFAULT_BRAND !== "undefined") {
+      const fallback = normalizeBrandKey(DEFAULT_BRAND);
+      if (fallback && BRANDS[fallback] && isBrandAllowed(fallback)) {
+        brandKey = fallback;
       }
     }
+    reconcileBrandWithPermissions();
   } catch (_) {}
 }
 
@@ -2066,6 +2137,7 @@ function initMenuApp() {
     try {
       if (typeof applyQrQueryParamsOnLoad === "function") {
         await applyQrQueryParamsOnLoad();
+        reconcileBrandWithPermissions();
       }
     } catch (_) {}
     try {

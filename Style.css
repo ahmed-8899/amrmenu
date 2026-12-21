@@ -312,6 +312,18 @@ input[type="url"], input[type="text"] { outline: none; }
   overflow: hidden;
 }
 
+#builtin-pages {
+  width: 100%;
+  min-width: 0;
+}
+
+#builtin-pages .pdf-page,
+#builtin-pages .amfr-lh-sheet {
+  flex: 0 0 auto;
+  width: min(100%, 660px);
+  max-width: 660px;
+} 
+
 body.allah-malak .pdf-page {
   background: linear-gradient(160deg, #FCFBF8 0%, #F7F7F2 70%, #EAE4D0 100%);
 }
@@ -351,7 +363,20 @@ body.allah-malak .pdf-page {
 /* ---------------------------------------------------------------------
    2E. PREVENT INITIAL BUTTON / CONTROL FLASH BEFORE JS INIT
    --------------------------------------------------------------------- */
-   body:not(.ui-ready) #controls-bar,
+body:not(.ui-ready) #app-root {
+  opacity: 0;
+  visibility: hidden;
+}
+
+body.ui-ready #app-root {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.08s ease;
+}
+
+body:not(.ui-ready) #pdf-stage,
+body:not(.ui-ready) #builtin-pages,
+body:not(.ui-ready) #controls-bar,
 body:not(.ui-ready) #brand-switcher-group,
 body:not(.ui-ready) #btn-qr-scan,
 body:not(.ui-ready) .menu-side-arrow,
