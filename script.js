@@ -41,7 +41,7 @@ const EMBEDDED_PDFS = {
 
 const HOSTED_PDF_URLS = {
   allahMalak: "",
-  continental: "continental-menu.pdf"
+  continental: "./continental-menu.pdf"
 };
 
 /* =======================================================================
@@ -1718,7 +1718,7 @@ async function applyQrQueryParamsOnLoad() {
   try {
     const params = new URLSearchParams(window.location.search || "");
     const mapped = normalizeQrBrandKey(params.get("brand"));
-    if (mapped && BRANDS && BRANDS[mapped]) {
+    if (mapped && typeof BRANDS !== "undefined" && BRANDS[mapped]) {
       brandKey = mapped;
     }
     if (typeof reconcileBrandWithPermissions === "function") {
@@ -1733,7 +1733,13 @@ function normalizeLink(raw) {
   if (/^data:application\/pdf/i.test(cleaned)) return cleaned;
   if (/^(?:\.\/|\.\.\/|\/)/.test(cleaned)) {
     try {
-      return new URL(cleaned, window.location.href).href;
+      const base =
+        window.location.protocol === "http:" || window.location.protocol === "https:"
+          ? window.location.href
+          : typeof LIVE_BASE_URL === "string" && LIVE_BASE_URL.trim()
+            ? LIVE_BASE_URL.trim()
+            : window.location.href;
+      return new URL(cleaned, base).href;
     } catch (_) {
       return cleaned;
     }
@@ -1746,15 +1752,18 @@ function getQrPayload() {
   if (customLink) {
     return customLink;
   }
+  const uploadedLink = getUploadedPdfLink();
+  if (uploadedLink && /^https?:\/\//i.test(uploadedLink)) {
+    return uploadedLink;
+  }
   const hosted = getDefaultHostedUrl();
   if (hosted && /^https?:\/\//i.test(hosted)) {
     return hosted;
   }
-  const uploadedLink = getUploadedPdfLink();
   if (uploadedLink) {
     return uploadedLink;
   }
-  const b = (BRANDS && BRANDS[brandKey]) || (BRANDS && BRANDS.allahMalak) || null;
+  const b = (typeof BRANDS !== "undefined" && (BRANDS[brandKey] || BRANDS.allahMalak)) || null;
   if (!b) return "";
   return `${b.name} ${b.urdu} | ${b.address} | Tel: ${b.phone} | ${b.tax}`;
 }
@@ -1766,7 +1775,7 @@ function onQrUrlInput(v) {
 }
 
 function renderQr() {
-  const b = (BRANDS && BRANDS[brandKey]) || (BRANDS && BRANDS.allahMalak) || null;
+  const b = (typeof BRANDS !== "undefined" && (BRANDS[brandKey] || BRANDS.allahMalak)) || null;
   const qrLabelEl = document.getElementById("qr-label");
   if (qrLabelEl && b) qrLabelEl.textContent = `${b.name} ${b.urdu}`;
 
@@ -1887,7 +1896,7 @@ function renderQr() {
 }
 
 function openQrModal() {
-  if (!isButtonAllowed("allowQrScanButton")) return;
+  if (typeof isButtonAllowed === "function" && !isButtonAllowed("allowQrScanButton")) return;
   const m = document.getElementById("qr-modal");
   if (!m) return;
   m.classList.remove("hidden");
@@ -2019,7 +2028,7 @@ async function onScanned(val) {
     } catch (_) {}
 
     const prevBrand = brandKey;
-    if (mappedBrand && BRANDS && BRANDS[mappedBrand]) {
+    if (mappedBrand && typeof BRANDS !== "undefined" && BRANDS[mappedBrand]) {
       brandKey = mappedBrand;
       if (typeof reconcileBrandWithPermissions === "function") {
         reconcileBrandWithPermissions(mappedBrand);
@@ -2043,7 +2052,7 @@ async function onScanned(val) {
     }
   }
 
-  if (shouldShowPdfOutput(brandKey)) {
+  if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(brandKey)) {
     syncOutputView();
   } else {
     goPage(1);
@@ -2051,6 +2060,7 @@ async function onScanned(val) {
   closeQrModal();
   toast("Showing Menu");
 }
+
 
 /* =======================================================================
    4K. EVENT BINDING & FAST APP INITIALIZATION
