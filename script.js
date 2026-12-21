@@ -534,6 +534,11 @@ const deletedBrands = {
   continental: false
 };
 
+const hostedPdfFetchPromises = {
+  allahMalak: null,
+  continental: null
+};
+
 let stream = null;
 let raf = null;
 
@@ -560,7 +565,11 @@ function getSyncPdfFlag(key) {
 }
 
 function isAmfrDeletedPersisted() {
-  return false;
+  try {
+    return window.localStorage.getItem(AMFR_DELETED_STORAGE_KEY) === "true";
+  } catch (_) {
+    return false;
+  }
 }
 
 function setAmfrDeletedPersisted(deleted) {
@@ -574,7 +583,7 @@ function setAmfrDeletedPersisted(deleted) {
 }
 
 function isAmfrPdfBlocked() {
-  return false;
+  return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted());
 }
 
 function getActiveMenuPages(key = brandKey) {
@@ -673,7 +682,9 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
     pageRenderPromises: new Map(),
     _backgroundPreRenderStarted: false
   };
-  setSyncPdfFlag(key, true);
+  if (source !== "hosted") {
+    setSyncPdfFlag(key, true);
+  }
 }
 
 function clearBrandPdfEntry(key) {
@@ -707,33 +718,87 @@ function clearBrandPdfEntry(key) {
   setSyncPdfFlag(key, false);
 }
 
-// Uploaded-only mode: never auto-fetch hosted PDFs so HTML is shown unless uploaded.
-function canHaveHostedPdf() {
-  return false;
+function canHaveHostedPdf(key = brandKey) {
+  const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
+  if (mode === "html") return false;
+  if (deletedBrands[key]) return false;
+  if (key === "allahMalak" && isAmfrPdfBlocked()) return false;
+  const rawUrl =
+    typeof HOSTED_PDF_URLS === "object" && HOSTED_PDF_URLS
+      ? String(HOSTED_PDF_URLS[key] || "").trim()
+      : "";
+  return rawUrl.length > 0;
 }
 
-async function tryFetchHostedPdf() {
-  return false;
+async function tryFetchHostedPdf(key = brandKey) {
+  if (!canHaveHostedPdf(key)) return false;
+  if (hostedPdfFetchPromises[key]) {
+    return hostedPdfFetchPromises[key];
+  }
+
+  hostedPdfFetchPromises[key] = (async () => {
+    try {
+      const relUrl = String(HOSTED_PDF_URLS[key] || "").trim();
+      const base =
+        window.location.protocol === "http:" || window.location.protocol === "https:"
+          ? window.location.href
+          : typeof LIVE_BASE_URL === "string" && LIVE_BASE_URL.trim()
+            ? LIVE_BASE_URL.trim()
+            : "";
+      const resolvedUrl = base ? new URL(relUrl, base).href : relUrl;
+
+      const res = await fetch(resolvedUrl, { cache: "no-cache" });
+      if (!res.ok) return false;
+
+      const buf = await res.arrayBuffer();
+      if (!buf || buf.byteLength < 5) return false;
+      const header = new TextDecoder("ascii").decode(buf.slice(0, 5));
+      if (header !== "%PDF-") return false;
+
+      const bytes = new Uint8Array(buf);
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      const fileName = relUrl.split("/").pop() || `${key}-menu.pdf`;
+      setBrandPdfEntry(key, blob, bytes, fileName, "hosted");
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      hostedPdfFetchPromises[key] = null;
+    }
+  })();
+
+  return hostedPdfFetchPromises[key];
 }
 
 function prewarmPdfDocuments() {
   const key = brandKey;
   const entry = uploadedPdfs[key];
-  if (!hasPdf(key) || !entry || !entry.file) return;
-  if (typeof ensurePdfDocument !== "function" || typeof buildPdfPageFrame !== "function") return;
-  ensurePdfDocument(entry)
-    .then((doc) => {
-      if (doc && doc.numPages > 0) {
-        entry.totalPages = Number(doc.numPages) || 0;
-        return buildPdfPageFrame(doc, entry, 1, entry.totalPages);
-      }
-    })
-    .catch(() => {});
+  if (!hasPdf(key) || !entry) return;
+  const runPrewarm = () => {
+    const cur = uploadedPdfs[key];
+    if (!cur || !cur.file) return;
+    if (typeof ensurePdfDocument !== "function" || typeof buildPdfPageFrame !== "function") return;
+    ensurePdfDocument(cur)
+      .then((doc) => {
+        if (doc && doc.numPages > 0) {
+          cur.totalPages = Number(doc.numPages) || 0;
+          return buildPdfPageFrame(doc, cur, 1, cur.totalPages);
+        }
+      })
+      .catch(() => {});
+  };
+  if (entry.file) {
+    runPrewarm();
+  } else if (canHaveHostedPdf(key)) {
+    tryFetchHostedPdf(key).then((ok) => {
+      if (ok) runPrewarm();
+    });
+  }
 }
 
 async function loadSavedPdfsFromStorage() {
   const brands = ["allahMalak", "continental"];
-  setAmfrDeletedPersisted(false);
+  deletedBrands.allahMalak = isAmfrDeletedPersisted();
   let activeBrandChanged = false;
 
   for (const key of brands) {
@@ -741,6 +806,7 @@ async function loadSavedPdfsFromStorage() {
       setSyncPdfFlag(key, false);
       continue;
     }
+    let loadedFromDb = false;
     try {
       const record = await getPdfFromDb(key);
       if (record && record.blob) {
@@ -748,12 +814,18 @@ async function loadSavedPdfsFromStorage() {
           ? record.blob
           : new Blob([record.blob], { type: record.type || "application/pdf" });
         setBrandPdfEntry(key, blob, null, record.name || `${key}-menu.pdf`, "db");
+        loadedFromDb = true;
         if (key === brandKey) activeBrandChanged = true;
       } else {
         setSyncPdfFlag(key, false);
       }
     } catch (_) {
       setSyncPdfFlag(key, false);
+    }
+
+    if (!loadedFromDb && canHaveHostedPdf(key)) {
+      const loadedHosted = await tryFetchHostedPdf(key);
+      if (loadedHosted && key === brandKey) activeBrandChanged = true;
     }
   }
 
@@ -863,26 +935,35 @@ function selectBrand(nextKey) {
 
 function hasPdf(key = brandKey) {
   const cur = uploadedPdfs[key];
-  return Boolean(!deletedBrands[key] && cur && (cur.file || cur.bytes));
+  if (!deletedBrands[key] && cur && (cur.file || cur.bytes)) return true;
+  return typeof canHaveHostedPdf === "function" && canHaveHostedPdf(key);
 }
 
 function hasUploadedPdf(key = brandKey) {
-  return hasPdf(key);
+  const cur = uploadedPdfs[key];
+  return Boolean(!deletedBrands[key] && cur && (cur.file || cur.bytes) && cur.source !== "hosted");
 }
 
 function hasPendingSyncPdf(key = brandKey) {
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html" || deletedBrands[key]) return false;
-  return !hasPdf(key) && getSyncPdfFlag(key);
+  const cur = uploadedPdfs[key];
+  const hasBuffer = Boolean(cur && (cur.file || cur.bytes));
+  return !hasBuffer && getSyncPdfFlag(key);
 }
 
 function isPdfCheckPending(key = brandKey) {
-  if (hasPdf(key)) return false;
-  return hasPendingSyncPdf(key) || (typeof canHaveHostedPdf === "function" && canHaveHostedPdf(key));
+  const cur = uploadedPdfs[key];
+  const hasBuffer = Boolean(cur && (cur.file || cur.bytes));
+  if (hasBuffer) return false;
+  const hostedLoading =
+    typeof hostedPdfFetchPromises === "object" &&
+    hostedPdfFetchPromises &&
+    Boolean(hostedPdfFetchPromises[key]);
+  return hasPendingSyncPdf(key) || (typeof canHaveHostedPdf === "function" && canHaveHostedPdf(key) && hostedLoading);
 }
 
 function shouldShowPdfOutput(key = brandKey) {
-  
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html") return false;
   return hasPdf(key);
@@ -1560,16 +1641,31 @@ function syncOutputView() {
   const upBox = document.getElementById("uploaded-pages");
   if (!builtInEl || !upBox) return;
 
-  if (shouldShowPdfOutput(brandKey)) {
+  const activeBrand = brandKey;
+  const cur = uploadedPdfs[activeBrand];
+
+  if (shouldShowPdfOutput(activeBrand) && cur && cur.file) {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
-    renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
-  } else if (isPdfCheckPending(brandKey)) {
+    renderPdfToStage(activeBrand, cur);
+  } else if (canHaveHostedPdf(activeBrand) || isPdfCheckPending(activeBrand)) {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     if (!upBox.children.length) {
       upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Loading PDF menu…</div></div>`;
     }
+    tryFetchHostedPdf(activeBrand).then((ok) => {
+      if (brandKey !== activeBrand) return;
+      if (ok && uploadedPdfs[activeBrand] && uploadedPdfs[activeBrand].file) {
+        renderPdfToStage(activeBrand, uploadedPdfs[activeBrand]);
+      } else {
+        renderBuiltInPages();
+        upBox.classList.add("hidden");
+        upBox.innerHTML = "";
+        builtInEl.classList.remove("hidden");
+        updatePageVisibility();
+      }
+    });
   } else {
     renderBuiltInPages();
     upBox.classList.add("hidden");
