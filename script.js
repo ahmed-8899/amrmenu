@@ -1,3 +1,10 @@
+function syncPdfUploadInputs(allowed) {
+  document.querySelectorAll('input[type="file"][accept*="pdf"]').forEach((input) => {
+    input.disabled = !allowed;
+  });
+}
+
+
 /* =======================================================================
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
@@ -332,6 +339,7 @@ function applyBackendFeatureFlags() {
     ["btn-delete-amfr", "allowDeleteAmfrButton"],
     ["btn-delete-continental", "allowDeleteContinentalButton"]
   ];
+
   map.forEach(([id, perm]) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -341,14 +349,33 @@ function applyBackendFeatureFlags() {
     const inp = el.querySelector("input");
     if (inp) inp.disabled = !allowed;
   });
+
+  const allowAmfrUpload = isButtonAllowed("allowUploadAmfrButton");
+  const allowContinentalUpload = isButtonAllowed("allowUploadContinentalButton");
+  const amfrInput = document.querySelector('input[type="file"][onchange*="allahMalak"]');
+  const continentalInput = document.querySelector('input[type="file"][onchange*="continental"]');
+  if (amfrInput) amfrInput.disabled = !allowAmfrUpload;
+  if (continentalInput) continentalInput.disabled = !allowContinentalUpload;
+
   const brandGroup = document.getElementById("brand-switcher-group");
-  if (brandGroup) brandGroup.classList.toggle("hidden", !isButtonAllowed("allowBrandAmfrButton") && !isButtonAllowed("allowBrandContinentalButton"));
+  if (brandGroup) {
+    brandGroup.classList.toggle(
+      "hidden",
+      !isButtonAllowed("allowBrandAmfrButton") && !isButtonAllowed("allowBrandContinentalButton")
+    );
+  }
+
   const pdfGroup = document.getElementById("pdf-action-buttons");
   if (pdfGroup) {
-    pdfGroup.classList.toggle("hidden",
-      !isButtonAllowed("allowUploadAmfrButton") && !isButtonAllowed("allowUploadContinentalButton") &&
-      !isButtonAllowed("allowDeleteAmfrButton") && !isButtonAllowed("allowDeleteContinentalButton"));
+    pdfGroup.classList.toggle(
+      "hidden",
+      !allowAmfrUpload &&
+      !allowContinentalUpload &&
+      !isButtonAllowed("allowDeleteAmfrButton") &&
+      !isButtonAllowed("allowDeleteContinentalButton")
+    );
   }
+
   if (!isButtonAllowed("allowQrScanButton")) closeQrModal();
 }
 
