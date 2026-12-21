@@ -511,7 +511,7 @@ const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
 const PDF_FLAG_STORAGE_PREFIX = "menu_has_pdf_";
-const PDF_RENDER_SCALE = 0.85;
+const PDF_RENDER_SCALE = window.innerWidth < 640 ? 0.72 : 0.80;
 const LOCAL_PDF_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 let brandKey = "allahMalak";
@@ -747,7 +747,9 @@ async function tryFetchHostedPdf(key = brandKey) {
             : "";
       const resolvedUrl = base ? new URL(relUrl, base).href : relUrl;
 
-      const res = await fetch(resolvedUrl, { cache: "no-cache" });
+      const sep = resolvedUrl.includes("?") ? "&" : "?";
+const cacheBustedUrl = `${resolvedUrl}${sep}v=20261222`;
+const res = await fetch(cacheBustedUrl, { cache: "default" });
       if (!res.ok) return false;
 
       const buf = await res.arrayBuffer();
