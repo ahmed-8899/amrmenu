@@ -2,7 +2,7 @@
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
 const DEFAULT_BRAND = "allahMalak"; // Options: "allahMalak" | "continental"
-const OUTPUT_DISPLAY_MODE = "html"; // "html" = always show HTML menu on QR/link; "pdf" = prefer PDF
+const OUTPUT_DISPLAY_MODE = "pdf"; // "html" = always show HTML menu on QR/link; "pdf" = prefer PDF
 
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
