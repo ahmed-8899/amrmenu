@@ -225,7 +225,7 @@ function clearBrandPdfEntry(key) {
 }
 
 function canHaveHostedPdf(key = brandKey) {
-  if (forceHtmlFromLink) return false;
+  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
   const mode = String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase();
   if (mode === "html") return false;
   if (deletedBrands[key]) return false;
@@ -649,6 +649,9 @@ async function renderPdfToStage(targetBrand, pdfData) {
 }
 
 function fetchHostedPdfWithTimeout(brand, timeoutMs = HOSTED_PDF_TIMEOUT_MS) {
+  if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") {
+    return Promise.resolve(false);
+  }
   return new Promise((resolve) => {
     let done = false;
     const timer = setTimeout(() => { if (!done) { done = true; resolve(false); } }, timeoutMs);
@@ -667,6 +670,13 @@ function showBuiltInHtmlFallback(upBox) {
 function syncOutputView() {
   const builtInEl = document.getElementById("builtin-pages"), upBox = document.getElementById("uploaded-pages");
   if (!builtInEl || !upBox) return;
+
+  // Always show HTML built-in menu when ?view=html / ?view=menu is used, scanned from QR link, or OUTPUT_DISPLAY_MODE is "html"
+  if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") {
+    showBuiltInHtmlFallback(upBox);
+    return;
+  }
+
   const activeBrand = brandKey, cur = uploadedPdfs[activeBrand];
   const hasBufferedPdf = Boolean(!deletedBrands[activeBrand] && cur && (cur.file || cur.bytes));
 
@@ -681,6 +691,10 @@ function syncOutputView() {
     updatePageVisibility();
     fetchHostedPdfWithTimeout(activeBrand).then((ok) => {
       if (brandKey !== activeBrand) return;
+      if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") {
+        showBuiltInHtmlFallback(upBox);
+        return;
+      }
       const latest = uploadedPdfs[activeBrand];
       if (ok && shouldShowPdfOutput(activeBrand) && latest && latest.file) {
         builtInEl.classList.add("hidden");
