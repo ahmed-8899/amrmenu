@@ -9,7 +9,7 @@ const DEFAULT_BRAND = "allahmalak"; // Options: "allahMalak" | "continental"
 // 1. OUTPUT DISPLAY MODE:
 //    - "pdf"  : Shows uploaded/saved/hosted PDF if available (otherwise shows built-in HTML menu).
 //    - "html" : Always shows built-in HTML menu cards, ignoring PDFs.
-const OUTPUT_DISPLAY_MODE = "pdf"; // Options: "pdf" | "html"
+const OUTPUT_DISPLAY_MODE = ""; // Options: "pdf" | "html"
 
 // 2. BUTTON PERMISSIONS (ONE BY ONE):
 //    - Set to `true`  = ALLOW permission (SHOW button in front end).
