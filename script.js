@@ -36,7 +36,7 @@ const EMBEDDED_PDFS = {
 };
 
 const HOSTED_PDF_URLS = {
-  allahMalak: "./amfr-menu.pdf",
+  allahMalak: "",
   continental: "./continental-menu.pdf"
 };
 
