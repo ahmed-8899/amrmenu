@@ -384,13 +384,20 @@ function isHtmlRequestedInUrl() {
   }
 }
 
+function hasUploadedPdf(key = brandKey) {
+  if (typeof deletedBrands !== "undefined" && deletedBrands[key]) return false;
+  if (key === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) return false;
+  const cur = typeof uploadedPdfs !== "undefined" ? uploadedPdfs[key] : null;
+  return Boolean(cur && (cur.file || cur.bytes) && cur.source !== "hosted");
+}
+
 function hasPdf(key = brandKey) {
   return hasUploadedPdf(key);
 }
 
 function hasPendingSyncPdf(key = brandKey) {
   if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html" || deletedBrands[key]) return false;
-  if (key === "allahMalak" && isAmfrPdfBlocked()) return false;
+  if (key === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) return false;
   return !hasUploadedPdf(key) && getSyncPdfFlag(key);
 }
 
