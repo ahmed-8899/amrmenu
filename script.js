@@ -719,38 +719,66 @@ function syncOutputView() {
 }
 
 async function loadUploadedPdf(targetBrand, e) {
-  const file = e.target.files && e.target.files[0];
-  e.target.value = "";
+  const file = e && e.target && e.target.files && e.target.files[0];
+  if (e && e.target) e.target.value = "";
   if (!file || !BRANDS[targetBrand]) return;
+
   forceHtmlFromLink = false;
   deletedBrands[targetBrand] = false;
-  if (targetBrand === "allahMalak") setAmfrDeletedPersisted(false);
-  setSyncPdfFlag(targetBrand, true);
-  setBrandPdfEntry(targetBrand, file, null, file.name, "upload");
+  if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
+    setAmfrDeletedPersisted(false);
+  }
+  if (typeof setSyncPdfFlag === "function") setSyncPdfFlag(targetBrand, true);
+  if (typeof setBrandPdfEntry === "function") {
+    setBrandPdfEntry(targetBrand, file, null, file.name, "upload");
+  }
+
   showAll = false;
-  if (brandKey !== targetBrand) { brandKey = targetBrand; applyBrand(); } else { syncOutputView(); }
+  if (brandKey !== targetBrand) {
+    brandKey = targetBrand;
+    applyBrand();
+  } else {
+    syncOutputView();
+  }
   renderQr();
+
   try {
     const buf = await file.arrayBuffer();
     const bytes = new Uint8Array(buf.byteLength);
     bytes.set(new Uint8Array(buf));
-    uploadedPdfs[targetBrand].bytes = bytes;
-    await savePdfToDb(targetBrand, file, bytes);
+    if (uploadedPdfs && uploadedPdfs[targetBrand]) {
+      uploadedPdfs[targetBrand].bytes = bytes;
+    }
+    if (typeof savePdfToDb === "function") {
+      await savePdfToDb(targetBrand, file, bytes);
+    }
   } catch (_) {}
+
   toast(`Uploaded ${BRANDS[targetBrand].short} PDF: ${file.name}`);
 }
 
 async function deleteUploadedPdf(targetBrand) {
   if (!BRANDS[targetBrand]) return;
   deletedBrands[targetBrand] = true;
-  if (targetBrand === "allahMalak") setAmfrDeletedPersisted(true);
-  clearBrandPdfEntry(targetBrand);
-  try { await deletePdfFromDb(targetBrand); } catch (_) {}
+  if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
+    setAmfrDeletedPersisted(true);
+  }
+  if (typeof clearBrandPdfEntry === "function") clearBrandPdfEntry(targetBrand);
+  try {
+    if (typeof deletePdfFromDb === "function") await deletePdfFromDb(targetBrand);
+  } catch (_) {}
+
   showAll = false;
   currentPage = 1;
-  if (brandKey === targetBrand) { syncOutputView(); renderQr(); }
+  if (brandKey === targetBrand) {
+    syncOutputView();
+    renderQr();
+  }
   toast(`Deleted ${BRANDS[targetBrand].short} PDF`);
 }
+
+window.loadUploadedPdf = loadUploadedPdf;
+window.deleteUploadedPdf = deleteUploadedPdf;
 
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
