@@ -1782,10 +1782,37 @@ async function deleteUploadedPdf(targetBrand) {
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
+let forceHtmlFromLink = false;
+
+function getRequestedViewMode() {
+  try {
+    const params = new URLSearchParams(window.location.search || "");
+    const raw = String(params.get("view") || params.get("mode") || "").trim().toLowerCase();
+    if (raw === "html" || raw === "menu") return "html";
+    if (raw === "pdf") return "pdf";
+  } catch (_) {}
+  return "";
+}
+
+function applyLinkViewOverrideOnLoad() {
+  const mode = getRequestedViewMode();
+  if (mode === "html") {
+    forceHtmlFromLink = true;
+    showAll = false;
+    currentPage = 1;
+  } else if (mode === "pdf") {
+    forceHtmlFromLink = false;
+  }
+}
+
 function normalizeQrBrandKey(raw) {
   const cleaned = String(raw || "").trim().toLowerCase();
-  if (cleaned === "amfr" || cleaned === "allahmalak" || cleaned === "allah_malak") return "allahMalak";
-  if (cleaned === "continental") return "continental";
+  if (cleaned === "amfr" || cleaned === "allahmalak" || cleaned === "allah_malak") {
+    return "allahMalak";
+  }
+  if (cleaned === "continental") {
+    return "continental";
+  }
   return "";
 }
 
@@ -1793,7 +1820,7 @@ function getDefaultHostedUrl() {
   const base =
     window.location.protocol === "http:" || window.location.protocol === "https:"
       ? window.location.href.split("#")[0].split("?")[0]
-      : LIVE_BASE_URL.trim();
+      : (typeof LIVE_BASE_URL === "string" ? LIVE_BASE_URL.trim() : "");
   if (!base) return "";
   try {
     const u = new URL(base);
@@ -1805,11 +1832,39 @@ function getDefaultHostedUrl() {
   }
 }
 
+function getUploadedPdfLink() {
+  if (forceHtmlFromLink) return "";
+  if (typeof canHaveHostedPdf === "function" && !canHaveHostedPdf(brandKey)) {
+    return "";
+  }
+  const activeEntry = typeof uploadedPdfs === "object" && uploadedPdfs ? uploadedPdfs[brandKey] : null;
+  if (activeEntry && activeEntry.url && activeEntry.source !== "hosted") {
+    return activeEntry.url;
+  }
+  const hostedRel =
+    typeof HOSTED_PDF_URLS === "object" && HOSTED_PDF_URLS
+      ? String(HOSTED_PDF_URLS[brandKey] || "").trim()
+      : "";
+  if (!hostedRel) return "";
+  try {
+    const base =
+      window.location.protocol === "http:" || window.location.protocol === "https:"
+        ? window.location.href
+        : (typeof LIVE_BASE_URL === "string" ? LIVE_BASE_URL.trim() : "");
+    return base ? new URL(hostedRel, base).href : hostedRel;
+  } catch (_) {
+    return hostedRel;
+  }
+}
+
 async function applyQrQueryParamsOnLoad() {
   try {
     const params = new URLSearchParams(window.location.search || "");
     const mapped = normalizeQrBrandKey(params.get("brand"));
-    if (mapped && BRANDS[mapped]) brandKey = mapped;
+    if (mapped && typeof BRANDS !== "undefined" && BRANDS[mapped]) {
+      brandKey = mapped;
+    }
+    applyLinkViewOverrideOnLoad();
     reconcileBrandWithPermissions(brandKey);
   } catch (_) {}
 }
@@ -1823,7 +1878,7 @@ function normalizeLink(raw) {
       const base =
         window.location.protocol === "http:" || window.location.protocol === "https:"
           ? window.location.href
-          : LIVE_BASE_URL.trim() || window.location.href;
+          : (typeof LIVE_BASE_URL === "string" ? LIVE_BASE_URL.trim() : window.location.href);
       return new URL(cleaned, base).href;
     } catch (_) {
       return cleaned;
@@ -1834,11 +1889,20 @@ function normalizeLink(raw) {
 
 function getQrPayload() {
   const customLink = normalizeLink(customUrl);
-  if (customLink) return customLink;
+  if (customLink) {
+    return customLink;
+  }
   const hostedAppUrl = getDefaultHostedUrl();
-  if (hostedAppUrl && /^https?:\/\//i.test(hostedAppUrl)) return hostedAppUrl;
-  const b = BRANDS[brandKey] || BRANDS.allahMalak;
-  return b ? `${b.name} ${b.urdu} | ${b.address} | Tel: ${b.phone}` : "";
+  if (hostedAppUrl && /^https?:\/\//i.test(hostedAppUrl)) {
+    return hostedAppUrl;
+  }
+  const uploadedLink = getUploadedPdfLink();
+  if (uploadedLink) {
+    return uploadedLink;
+  }
+  const b = (typeof BRANDS !== "undefined" && (BRANDS[brandKey] || BRANDS.allahMalak)) || null;
+  if (!b) return "";
+  return `${b.name} ${b.urdu} | ${b.address} | Tel: ${b.phone} | ${b.tax}`;
 }
 
 function onQrUrlInput(v) {
@@ -1848,7 +1912,7 @@ function onQrUrlInput(v) {
 }
 
 function renderQr() {
-  const b = BRANDS[brandKey] || BRANDS.allahMalak;
+  const b = (typeof BRANDS !== "undefined" && (BRANDS[brandKey] || BRANDS.allahMalak)) || null;
   const qrLabelEl = document.getElementById("qr-label");
   if (qrLabelEl && b) qrLabelEl.textContent = `${b.name} ${b.urdu}`;
 
@@ -1858,39 +1922,118 @@ function renderQr() {
   }
 
   const payload = getQrPayload();
+  const isShareableLink = /^https?:\/\//i.test(payload);
+
   const box = document.getElementById("qr-payload-box");
-  if (box) box.value = payload;
+  if (box) {
+    box.value = payload;
+  }
 
   const typeNote = document.getElementById("qr-type-note");
   const canvas = document.getElementById("qr-canvas");
   if (!canvas) return;
 
+  const baseSize = 240;
+  canvas.width = baseSize;
+  canvas.height = baseSize;
+
   const ctx = canvas.getContext("2d");
-  canvas.width = 240;
-  canvas.height = 240;
+  const fg = "#000000";
   ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, 240, 240);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   if (!payload) {
-    if (typeNote) typeNote.textContent = "Enter a public https:// link above.";
+    if (typeNote) {
+      typeNote.textContent = "Enter a public https:// link above to generate a QR code.";
+    }
     return;
   }
 
-  if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
-    window.QRCode.toCanvas(canvas, payload, { width: 240, margin: 4, color: { dark: "#000000", light: "#FFFFFF" } }, (err) => {
-      if (typeNote) typeNote.textContent = err ? "QR error: " + err.message : "Phone-ready link: " + payload;
-    });
-  } else if (typeof window.QRCode === "function") {
-    const host = document.createElement("div");
-    new window.QRCode(host, { text: payload, width: 240, margin: 4, colorDark: "#000000", colorLight: "#FFFFFF" });
-    const srcCanvas = host.querySelector("canvas");
-    if (srcCanvas) ctx.drawImage(srcCanvas, 0, 0, 240, 240);
-    if (typeNote) typeNote.textContent = "Phone-ready link: " + payload;
+  function setStatusNote(errMsg) {
+    if (!typeNote) return;
+    if (errMsg) {
+      typeNote.textContent = "QR error: " + errMsg;
+      return;
+    }
+    typeNote.textContent = isShareableLink
+      ? "Phone-ready link active: " + payload
+      : "Local preview only: open on your live https:// site or paste a public https:// link above for phone scanning.";
   }
+
+  if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
+    try {
+      window.QRCode.toCanvas(
+        canvas,
+        payload,
+        {
+          width: baseSize,
+          margin: 4,
+          color: { dark: fg, light: "#FFFFFF" }
+        },
+        function (err) {
+          if (err) {
+            setStatusNote(err.message || String(err));
+            return;
+          }
+          setStatusNote("");
+        }
+      );
+      return;
+    } catch (err) {
+      setStatusNote(err.message || String(err));
+      return;
+    }
+  }
+
+  if (typeof window.QRCode === "function") {
+    try {
+      const tempHost = document.createElement("div");
+      new window.QRCode(tempHost, {
+        text: payload,
+        width: baseSize,
+        margin: 4,
+        colorDark: fg,
+        colorLight: "#FFFFFF"
+      });
+      const generatedImg = tempHost.querySelector("img");
+      const generatedCanvas = tempHost.querySelector("canvas");
+      if (generatedCanvas) {
+        canvas.width = generatedCanvas.width || baseSize;
+        canvas.height = generatedCanvas.height || baseSize;
+        ctx.drawImage(generatedCanvas, 0, 0, canvas.width, canvas.height);
+        setStatusNote("");
+        return;
+      }
+      if (generatedImg) {
+        const drawFromImg = function () {
+          canvas.width = generatedImg.naturalWidth || baseSize;
+          canvas.height = generatedImg.naturalHeight || baseSize;
+          ctx.fillStyle = "#FFFFFF";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(generatedImg, 0, 0, canvas.width, canvas.height);
+          setStatusNote("");
+        };
+        if (generatedImg.complete && generatedImg.naturalWidth > 0) {
+          drawFromImg();
+        } else {
+          generatedImg.onload = drawFromImg;
+          generatedImg.onerror = function () {
+            setStatusNote("Could not render QR image.");
+          };
+        }
+        return;
+      }
+    } catch (err) {
+      setStatusNote(err.message || String(err));
+      return;
+    }
+  }
+
+  setStatusNote("QR library not loaded.");
 }
 
 function openQrModal() {
-  if (!isButtonAllowed("allowQrScanButton")) return;
+  if (typeof isButtonAllowed === "function" && !isButtonAllowed("allowQrScanButton")) return;
   const m = document.getElementById("qr-modal");
   if (!m) return;
   m.classList.remove("hidden");
@@ -1920,32 +2063,46 @@ async function startCam() {
   const msg = document.getElementById("cam-msg");
   const badge = document.getElementById("cam-status");
   const video = document.getElementById("cam-video");
-  if (!msg || !badge || !video || !navigator.mediaDevices?.getUserMedia) return;
+  if (!msg || !badge || !video) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    msg.textContent = "Camera not available here. Use 'Test Scan → HTML'.";
+    return;
+  }
   try {
     stopCam();
-    const nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    const nextStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false
+    });
     stream = nextStream;
     video.srcObject = stream;
     video.classList.remove("hidden");
     msg.classList.add("hidden");
     await video.play();
     badge.textContent = "Scanning";
-    const det = typeof window.BarcodeDetector === "function" ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
-    const loop = async () => {
+    const det =
+      typeof window.BarcodeDetector === "function"
+        ? new window.BarcodeDetector({ formats: ["qr_code"] })
+        : null;
+    const loop = async function () {
       if (!stream || stream !== nextStream) return;
       if (det && video.readyState >= 2) {
         try {
           const res = await det.detect(video);
-          if (res?.[0]?.rawValue) return onScanned(res[0].rawValue);
+          if (res && res[0] && res[0].rawValue) {
+            onScanned(res[0].rawValue);
+            return;
+          }
         } catch (_) {}
       }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-  } catch (_) {
+  } catch (err) {
     badge.textContent = "Unavailable";
     msg.classList.remove("hidden");
-    msg.textContent = "Camera blocked. Use 'Test Scan → PDF'.";
+    msg.textContent =
+      "Camera blocked/unavailable (" + (err && err.message ? err.message : "permission") + "). Use 'Test Scan → HTML'.";
   }
 }
 
@@ -1953,34 +2110,62 @@ function stopCam() {
   if (raf) cancelAnimationFrame(raf);
   raf = null;
   if (stream) {
-    stream.getTracks().forEach((t) => t.stop());
+    stream.getTracks().forEach(function (t) {
+      t.stop();
+    });
     stream = null;
   }
   const v = document.getElementById("cam-video");
   const msg = document.getElementById("cam-msg");
   const badge = document.getElementById("cam-status");
-  if (v) { v.pause(); v.srcObject = null; v.classList.add("hidden"); }
+  if (v) {
+    v.pause();
+    v.srcObject = null;
+    v.classList.add("hidden");
+  }
   if (msg) msg.classList.remove("hidden");
   if (badge) badge.textContent = "Ready";
 }
 
 async function scanImageFile(e) {
-  const f = e?.target?.files?.[0];
+  const f = e && e.target && e.target.files && e.target.files[0];
   if (!f) return;
   if (typeof window.BarcodeDetector === "function") {
     try {
       const bmp = await createImageBitmap(f);
       const det = new window.BarcodeDetector({ formats: ["qr_code"] });
       const res = await det.detect(bmp);
-      if (res?.[0]?.rawValue) { e.target.value = ""; return onScanned(res[0].rawValue); }
+      if (res && res[0] && res[0].rawValue) {
+        onScanned(res[0].rawValue);
+        e.target.value = "";
+        return;
+      }
     } catch (_) {}
   }
-  e.target.value = "";
   onScanned(getQrPayload());
+  e.target.value = "";
 }
 
 function simulateScanOpenPdf() {
   onScanned(getQrPayload());
+}
+
+async function openScannedHtmlMenu(targetBrand) {
+  if (targetBrand && typeof BRANDS !== "undefined" && BRANDS[targetBrand]) {
+    brandKey = targetBrand;
+  }
+  forceHtmlFromLink = true;
+  currentPage = 1;
+  showAll = false;
+  applyBrand();
+  if (typeof showBuiltInHtmlFallback === "function") {
+    showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
+  } else {
+    renderBuiltInPages();
+  }
+  renderQr();
+  closeQrModal();
+  toast("Showing HTML Menu");
 }
 
 async function onScanned(val) {
@@ -1991,25 +2176,50 @@ async function onScanned(val) {
 
   if (/^https?:\/\//i.test(cleaned)) {
     let parsed = null;
-    try { parsed = new URL(cleaned); } catch (_) {}
-    const mappedBrand = parsed ? normalizeQrBrandKey(parsed.searchParams.get("brand")) : "";
-    if (mappedBrand && BRANDS[mappedBrand]) {
+    let mappedBrand = "";
+    let wantsHtml = false;
+    try {
+      parsed = new URL(cleaned);
+      mappedBrand = normalizeQrBrandKey(parsed.searchParams.get("brand"));
+      const v = String(parsed.searchParams.get("view") || parsed.searchParams.get("mode") || "").trim().toLowerCase();
+      wantsHtml = v === "html" || v === "menu";
+    } catch (_) {}
+
+    const currentOriginPath = `${window.location.origin}${window.location.pathname}`;
+    const isSameAppPage = parsed && `${parsed.origin}${parsed.pathname}` === currentOriginPath;
+
+    if (!isSameAppPage) {
+      if (wantsHtml && parsed) {
+        parsed.searchParams.set("view", "html");
+        window.open(parsed.toString(), "_blank", "noopener,noreferrer");
+      } else {
+        window.open(cleaned, "_blank", "noopener,noreferrer");
+      }
+      closeQrModal();
+      toast("Opened scanned menu link");
+      return;
+    }
+
+    if (wantsHtml) {
+      await openScannedHtmlMenu(mappedBrand);
+      return;
+    }
+
+    if (mappedBrand && typeof BRANDS !== "undefined" && BRANDS[mappedBrand]) {
       brandKey = mappedBrand;
+      reconcileBrandWithPermissions(mappedBrand);
       currentPage = 1;
       showAll = false;
       applyBrand();
       renderQr();
     }
-    const samePage = parsed && `${parsed.origin}${parsed.pathname}` === `${window.location.origin}${window.location.pathname}`;
-    if (!samePage) {
-      window.open(cleaned, "_blank", "noopener,noreferrer");
-      closeQrModal();
-      return;
-    }
   }
-  showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
-  closeQrModal();
-  toast("Showing HTML Menu");
+
+  if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(brandKey)) {
+    syncOutputView();
+  } else {
+    await openScannedHtmlMenu(brandKey);
+  }
 }
 
 /* =======================================================================
@@ -2027,9 +2237,13 @@ function isBrandAllowed(key) {
 
 function reconcileBrandWithPermissions(preferredRaw) {
   const prev = brandKey;
-  const candidates = [normalizeBrandKey(preferredRaw), brandKey, normalizeBrandKey(DEFAULT_BRAND), "allahMalak", "continental"].filter(Boolean);
-  const allowed = candidates.find((k) => BRANDS[k] && isBrandAllowed(k));
-  if (allowed) brandKey = allowed;
+  const preferred = normalizeBrandKey(preferredRaw);
+  const fallback = typeof DEFAULT_BRAND !== "undefined" ? normalizeBrandKey(DEFAULT_BRAND) : "";
+  const candidates = [preferred, brandKey, fallback, "allahMalak", "continental"].filter(Boolean);
+  const allowedKey = candidates.find((k) => BRANDS[k] && isBrandAllowed(k));
+  if (allowedKey) {
+    brandKey = allowedKey;
+  }
   return brandKey !== prev;
 }
 
@@ -2056,11 +2270,17 @@ async function loadRemoteButtonPermissions() {
     if (!res.ok) return;
     const remoteFlags = await res.json();
     if (!remoteFlags || typeof remoteFlags !== "object") return;
-    Object.assign(BACKEND_ACCESS_CONFIG, remoteFlags);
-    if (reconcileBrandWithPermissions(remoteFlags.defaultBrand)) {
+
+    if (typeof BACKEND_ACCESS_CONFIG === "object" && BACKEND_ACCESS_CONFIG !== null) {
+      Object.assign(BACKEND_ACCESS_CONFIG, remoteFlags);
+    }
+
+    const changed = reconcileBrandWithPermissions(remoteFlags.defaultBrand);
+    if (changed) {
       applyBrand();
       renderQr();
     }
+
     applyBackendFeatureFlags();
   } catch (_) {
     applyBackendFeatureFlags();
@@ -2071,40 +2291,61 @@ function applyQueryBrandImmediate() {
   try {
     const params = new URLSearchParams(window.location.search || "");
     const mapped = normalizeBrandKey(params.get("brand"));
-    if (mapped && BRANDS[mapped] && isBrandAllowed(mapped)) {
-      brandKey = mapped;
-    } else {
+    if (mapped === "allahMalak" && isButtonAllowed("allowBrandAmfrButton")) {
+      brandKey = "allahMalak";
+    } else if (mapped === "continental" && isButtonAllowed("allowBrandContinentalButton")) {
+      brandKey = "continental";
+    } else if (typeof DEFAULT_BRAND !== "undefined") {
       const fallback = normalizeBrandKey(DEFAULT_BRAND);
-      if (fallback && BRANDS[fallback] && isBrandAllowed(fallback)) brandKey = fallback;
+      if (fallback && BRANDS[fallback] && isBrandAllowed(fallback)) {
+        brandKey = fallback;
+      }
     }
+    applyLinkViewOverrideOnLoad();
     reconcileBrandWithPermissions();
   } catch (_) {}
 }
 
 function initMenuApp() {
   try {
-    if (window.pdfjsLib?.GlobalWorkerOptions) {
+    if (window.pdfjsLib && window.pdfjsLib.GlobalWorkerOptions) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = LOCAL_PDF_WORKER_SRC;
     }
   } catch (_) {}
 
-  applyQueryBrandImmediate();
-  bindUiControls();
-  bindMidPageArrows();
-  applyBrand();
-  applyBackendFeatureFlags();
-  renderQr();
-  showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
-  document.body.classList.add("ui-ready");
-
-  (async () => {
-    await loadRemoteButtonPermissions().catch(() => {});
-    await loadSavedPdfsFromStorage().catch(() => {});
-    await applyQrQueryParamsOnLoad().catch(() => {});
+  try {
+    applyQueryBrandImmediate();
+    bindUiControls();
+    bindMidPageArrows();
     applyBrand();
     applyBackendFeatureFlags();
     renderQr();
-    syncOutputView();
+    if (forceHtmlFromLink && typeof showBuiltInHtmlFallback === "function") {
+      showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
+    }
+  } catch (_) {}
+
+  document.body.classList.add("ui-ready");
+
+  (async function () {
+    await loadRemoteButtonPermissions().catch(function () {});
+    await loadSavedPdfsFromStorage().catch(function () {});
+    try {
+      if (typeof applyQrQueryParamsOnLoad === "function") {
+        await applyQrQueryParamsOnLoad();
+        reconcileBrandWithPermissions();
+      }
+    } catch (_) {}
+    try {
+      applyBrand();
+      applyBackendFeatureFlags();
+      renderQr();
+      if (forceHtmlFromLink && typeof showBuiltInHtmlFallback === "function") {
+        showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
+      } else {
+        syncOutputView();
+      }
+    } catch (_) {}
   })();
 }
 
