@@ -225,10 +225,12 @@ function clearBrandPdfEntry(key) {
 }
 
 function hasUploadedPdf(key = brandKey) {
-  if (deletedBrands[key]) return false;
-  if (key === "allahMalak" && isAmfrPdfBlocked()) return false;
-  const cur = uploadedPdfs[key];
-  return Boolean(cur && (cur.file || cur.bytes) && cur.source !== "hosted");
+  if (typeof deletedBrands !== "undefined" && deletedBrands[key]) return false;
+  if (key === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) return false;
+  const cur = typeof uploadedPdfs !== "undefined" ? uploadedPdfs[key] : null;
+  if (!cur || (!cur.file && !cur.bytes)) return false;
+  if (key === "allahMalak" && cur.source === "hosted") return false;
+  return true;
 }
 
 function canHaveHostedPdf(key = brandKey) {
