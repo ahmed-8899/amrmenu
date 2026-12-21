@@ -415,6 +415,7 @@ function shouldShowPdfOutput(key = brandKey) {
   return hasUploadedPdf(key);
 }
 
+
 function applyBrand() {
   const isAmfr = brandKey === "allahMalak";
   document.body.classList.toggle("allah-malak", isAmfr);
