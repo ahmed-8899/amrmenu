@@ -507,7 +507,7 @@ const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
 const PDF_FLAG_STORAGE_PREFIX = "menu_has_pdf_";
-const PDF_RENDER_SCALE = 0.9;
+const PDF_RENDER_SCALE = 0.8;
 const LOCAL_PDF_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 let brandKey = "continental";
@@ -713,19 +713,18 @@ async function tryFetchHostedPdf() {
 }
 
 function prewarmPdfDocuments() {
-  ["continental", "allahMalak"].forEach((key) => {
-    const entry = uploadedPdfs[key];
-    if (!hasPdf(key) || !entry || !entry.file) return;
-    if (typeof ensurePdfDocument !== "function" || typeof buildPdfPageFrame !== "function") return;
-    ensurePdfDocument(entry)
-      .then((doc) => {
-        if (doc && doc.numPages > 0) {
-          entry.totalPages = Number(doc.numPages) || 0;
-          return buildPdfPageFrame(doc, entry, 1, entry.totalPages);
-        }
-      })
-      .catch(() => {});
-  });
+  const key = brandKey;
+  const entry = uploadedPdfs[key];
+  if (!hasPdf(key) || !entry || !entry.file) return;
+  if (typeof ensurePdfDocument !== "function" || typeof buildPdfPageFrame !== "function") return;
+  ensurePdfDocument(entry)
+    .then((doc) => {
+      if (doc && doc.numPages > 0) {
+        entry.totalPages = Number(doc.numPages) || 0;
+        return buildPdfPageFrame(doc, entry, 1, entry.totalPages);
+      }
+    })
+    .catch(() => {});
 }
 
 async function loadSavedPdfsFromStorage() {
