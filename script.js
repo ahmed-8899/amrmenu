@@ -370,6 +370,15 @@ function selectBrand(nextKey) {
   toast(`Switched to ${BRANDS[brandKey].short} Menu`);
 }
 
+function isHtmlRequestedInUrl() {
+  try {
+    const v = String(new URLSearchParams(location.search || "").get("view") || "").trim().toLowerCase();
+    return v === "html" || v === "menu";
+  } catch (_) {
+    return false;
+  }
+}
+
 function hasPdf(key = brandKey) {
   const cur = uploadedPdfs[key];
   if (!deletedBrands[key] && cur && (cur.file || cur.bytes)) return true;
@@ -377,19 +386,20 @@ function hasPdf(key = brandKey) {
 }
 
 function hasPendingSyncPdf(key = brandKey) {
-  if (forceHtmlFromLink || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html" || deletedBrands[key]) return false;
+  if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html" || deletedBrands[key]) return false;
   const cur = uploadedPdfs[key];
   return !(cur && (cur.file || cur.bytes)) && getSyncPdfFlag(key);
 }
 
 function isPdfCheckPending(key = brandKey) {
+  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
   const cur = uploadedPdfs[key];
   if (cur && (cur.file || cur.bytes)) return false;
   return hasPendingSyncPdf(key) || (canHaveHostedPdf(key) && Boolean(hostedPdfFetchPromises[key]));
 }
 
 function shouldShowPdfOutput(key = brandKey) {
-  if (forceHtmlFromLink) return false;
+  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
   if (String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") return false;
   return hasPdf(key);
 }
