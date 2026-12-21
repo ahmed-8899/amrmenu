@@ -1366,6 +1366,8 @@ function toggleShowAll() {
 /* =======================================================================
    4H. MID-LEFT & MID-RIGHT MENU PAGE NAVIGATION ARROWS
    ======================================================================= */
+const HOSTED_PDF_TIMEOUT_MS = 3500;
+
 function bindMidPageArrows() {
   const prevArrow = document.getElementById("btn-mid-prev");
   const nextArrow = document.getElementById("btn-mid-next");
@@ -1638,6 +1640,45 @@ async function renderPdfToStage(targetBrand, pdfData) {
   }
 }
 
+function fetchHostedPdfWithTimeout(brand, timeoutMs = HOSTED_PDF_TIMEOUT_MS) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      resolve(false);
+    }, timeoutMs);
+
+    Promise.resolve()
+      .then(() => tryFetchHostedPdf(brand))
+      .then((ok) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(Boolean(ok));
+      })
+      .catch(() => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(false);
+      });
+  });
+}
+
+function showBuiltInHtmlFallback(upBox) {
+  renderBuiltInPages();
+  if (upBox) {
+    upBox.classList.add("hidden");
+    upBox.innerHTML = "";
+  }
+  const builtInEl = document.getElementById("builtin-pages");
+  if (builtInEl) {
+    builtInEl.classList.remove("hidden");
+  }
+  updatePageVisibility();
+}
+
 function syncOutputView() {
   const builtInEl = document.getElementById("builtin-pages");
   const upBox = document.getElementById("uploaded-pages");
@@ -1645,35 +1686,32 @@ function syncOutputView() {
 
   const activeBrand = brandKey;
   const cur = uploadedPdfs[activeBrand];
+  const hasBufferedPdf = Boolean(!deletedBrands[activeBrand] && cur && (cur.file || cur.bytes));
 
-  if (shouldShowPdfOutput(activeBrand) && cur && cur.file) {
+  if (shouldShowPdfOutput(activeBrand) && hasBufferedPdf && cur.file) {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     renderPdfToStage(activeBrand, cur);
   } else if (canHaveHostedPdf(activeBrand) || isPdfCheckPending(activeBrand)) {
-    builtInEl.classList.add("hidden");
-    upBox.classList.remove("hidden");
-    if (!upBox.children.length) {
-      upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Loading PDF menu…</div></div>`;
-    }
-    tryFetchHostedPdf(activeBrand).then((ok) => {
+    // Show built-in HTML immediately so slow/second devices are never stuck on a spinner
+    renderBuiltInPages();
+    builtInEl.classList.remove("hidden");
+    upBox.classList.add("hidden");
+    updatePageVisibility();
+
+    fetchHostedPdfWithTimeout(activeBrand).then((ok) => {
       if (brandKey !== activeBrand) return;
-      if (ok && uploadedPdfs[activeBrand] && uploadedPdfs[activeBrand].file) {
-        renderPdfToStage(activeBrand, uploadedPdfs[activeBrand]);
+      const latest = uploadedPdfs[activeBrand];
+      if (ok && shouldShowPdfOutput(activeBrand) && latest && latest.file) {
+        builtInEl.classList.add("hidden");
+        upBox.classList.remove("hidden");
+        renderPdfToStage(activeBrand, latest);
       } else {
-        renderBuiltInPages();
-        upBox.classList.add("hidden");
-        upBox.innerHTML = "";
-        builtInEl.classList.remove("hidden");
-        updatePageVisibility();
+        showBuiltInHtmlFallback(upBox);
       }
     });
   } else {
-    renderBuiltInPages();
-    upBox.classList.add("hidden");
-    upBox.innerHTML = "";
-    builtInEl.classList.remove("hidden");
-    updatePageVisibility();
+    showBuiltInHtmlFallback(upBox);
   }
 }
 
@@ -1850,13 +1888,13 @@ function getQrPayload() {
   if (customLink) {
     return customLink;
   }
+  const hostedAppUrl = getDefaultHostedUrl();
+  if (hostedAppUrl && /^https?:\/\//i.test(hostedAppUrl)) {
+    return hostedAppUrl;
+  }
   const uploadedLink = getUploadedPdfLink();
   if (uploadedLink && /^https?:\/\//i.test(uploadedLink)) {
     return uploadedLink;
-  }
-  const hosted = getDefaultHostedUrl();
-  if (hosted && /^https?:\/\//i.test(hosted)) {
-    return hosted;
   }
   if (uploadedLink) {
     return uploadedLink;
@@ -2158,7 +2196,6 @@ async function onScanned(val) {
   closeQrModal();
   toast("Showing Menu");
 }
-
 
 /* =======================================================================
    4K. EVENT BINDING & FAST APP INITIALIZATION
