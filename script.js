@@ -7,14 +7,14 @@ const OUTPUT_DISPLAY_MODE = "pdf";  // "pdf" = show uploaded/hosted PDFs; "html"
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
   allowBrandContinentalButton: true,
-  allowQrScanButton: true,
+  allowQrScanButton: false,
   allowPrevPageButton: true,
   allowNextPageButton: true,
   allowShowAllButton: true,
-  allowUploadAmfrButton: true,
-  allowUploadContinentalButton: true,
-  allowDeleteAmfrButton: true,
-  allowDeleteContinentalButton: true
+  allowUploadAmfrButton: false,
+  allowUploadContinentalButton: false,
+  allowDeleteAmfrButton: false,
+  allowDeleteContinentalButton: false
 };
 
 const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
