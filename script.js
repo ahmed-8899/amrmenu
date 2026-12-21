@@ -1811,9 +1811,38 @@ function normalizeQrBrandKey(raw) {
   return "";
 }
 
+function isQrBrandAllowed(key) {
+  if (typeof isBrandAllowed === "function") {
+    return isBrandAllowed(key);
+  }
+  if (typeof isButtonAllowed === "function") {
+    if (key === "allahMalak") return isButtonAllowed("allowBrandAmfrButton");
+    if (key === "continental") return isButtonAllowed("allowBrandContinentalButton");
+  }
+  return true;
+}
+
+function reconcileQrBrand(preferredRaw) {
+  if (typeof reconcileBrandWithPermissions === "function") {
+    return reconcileBrandWithPermissions(preferredRaw);
+  }
+  const prev = brandKey;
+  const preferred = normalizeQrBrandKey(preferredRaw);
+  const candidates = [preferred, brandKey, "allahMalak", "continental"].filter(Boolean);
+  const allowed = candidates.find((k) => BRANDS[k] && isQrBrandAllowed(k));
+  if (allowed) {
+    brandKey = allowed;
+  }
+  return brandKey !== prev;
+}
+
 function getUploadedPdfLink() {
   if (typeof canHaveHostedPdf === "function" && !canHaveHostedPdf(brandKey)) {
     return "";
+  }
+  const activeEntry = typeof uploadedPdfs === "object" && uploadedPdfs ? uploadedPdfs[brandKey] : null;
+  if (activeEntry && activeEntry.url && activeEntry.source !== "hosted") {
+    return activeEntry.url;
   }
   const hostedRel =
     typeof HOSTED_PDF_URLS === "object" && HOSTED_PDF_URLS
@@ -1857,9 +1886,7 @@ async function applyQrQueryParamsOnLoad() {
     if (mapped && typeof BRANDS !== "undefined" && BRANDS[mapped]) {
       brandKey = mapped;
     }
-    if (typeof reconcileBrandWithPermissions === "function") {
-      reconcileBrandWithPermissions(brandKey);
-    }
+    reconcileQrBrand(brandKey);
   } catch (_) {}
 }
 
@@ -1893,9 +1920,6 @@ function getQrPayload() {
     return hostedAppUrl;
   }
   const uploadedLink = getUploadedPdfLink();
-  if (uploadedLink && /^https?:\/\//i.test(uploadedLink)) {
-    return uploadedLink;
-  }
   if (uploadedLink) {
     return uploadedLink;
   }
@@ -2166,9 +2190,7 @@ async function onScanned(val) {
     const prevBrand = brandKey;
     if (mappedBrand && typeof BRANDS !== "undefined" && BRANDS[mappedBrand]) {
       brandKey = mappedBrand;
-      if (typeof reconcileBrandWithPermissions === "function") {
-        reconcileBrandWithPermissions(mappedBrand);
-      }
+      reconcileQrBrand(mappedBrand);
       if (brandKey !== prevBrand) {
         currentPage = 1;
         showAll = false;
@@ -2196,6 +2218,15 @@ async function onScanned(val) {
   closeQrModal();
   toast("Showing Menu");
 }
+
+window.openQrModal = openQrModal;
+window.closeQrModal = closeQrModal;
+window.onQrUrlInput = onQrUrlInput;
+window.downloadQrPng = downloadQrPng;
+window.startCam = startCam;
+window.stopCam = stopCam;
+window.scanImageFile = scanImageFile;
+window.simulateScanOpenPdf = simulateScanOpenPdf;
 
 /* =======================================================================
    4K. EVENT BINDING & FAST APP INITIALIZATION
