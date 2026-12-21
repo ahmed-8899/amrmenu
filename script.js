@@ -903,6 +903,7 @@ function isPdfCheckPending(key = brandKey) {
 }
 
 function shouldShowPdfOutput(key = brandKey) {
+  if (key === "allahMalak") return false; // Always use HTML menu for AMFR
   const mode = String(typeof OUTPUT_DISPLAY_MODE !== "undefined" ? OUTPUT_DISPLAY_MODE : "pdf").toLowerCase();
   if (mode === "html") return false;
   return hasPdf(key);
