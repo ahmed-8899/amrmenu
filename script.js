@@ -753,18 +753,21 @@ async function renderPdfToStage(targetBrand, pdfData) {
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
 
   if (!showAll && pdfData.pageCache && pdfData.pageCache.has(requestedPage)) {
+    upBox.classList.remove("hidden");
+    document.getElementById("builtin-pages")?.classList.add("hidden");
     upBox.replaceChildren(pdfData.pageCache.get(requestedPage));
     updatePageVisibility();
     return;
   }
 
-  if (!upBox.children.length) {
+  const isStuckPlaceholder = !upBox.children.length || /Loading PDF/i.test(upBox.textContent || "");
+  if (isStuckPlaceholder) {
     upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Loading PDF…</div></div>`;
   }
 
   try {
     const pdf = await ensurePdfDocument(pdfData);
-    if (myGen !== outputGen || isHtmlForcedNow(targetBrand)) {
+    if (isHtmlForcedNow(targetBrand)) {
       hardLockHtmlView();
       return;
     }
@@ -784,30 +787,40 @@ async function renderPdfToStage(targetBrand, pdfData) {
       const frames = [];
       for (let pNum = 1; pNum <= total; pNum++) {
         const frame = await buildPdfPageFrame(pdf, pdfData, pNum, total);
-        if (myGen !== outputGen || isHtmlForcedNow(targetBrand)) {
+        if (isHtmlForcedNow(targetBrand)) {
           hardLockHtmlView();
           return;
         }
-        if (brandKey !== targetBrand || pdfData.renderSeq !== mySeq || !showAll) return;
+        if (brandKey !== targetBrand || !showAll) return;
         frames.push(frame);
       }
+      upBox.classList.remove("hidden");
+      document.getElementById("builtin-pages")?.classList.add("hidden");
       upBox.replaceChildren(...frames);
       updatePageVisibility();
       return;
     }
 
     const firstFrame = await buildPdfPageFrame(pdf, pdfData, clampedPage, total);
-    if (myGen !== outputGen || isHtmlForcedNow(targetBrand)) {
+    if (isHtmlForcedNow(targetBrand)) {
       hardLockHtmlView();
       return;
     }
-    if (brandKey !== targetBrand || pdfData.renderSeq !== mySeq || showAll) return;
-    upBox.replaceChildren(firstFrame);
-    updatePageVisibility();
+    if (brandKey !== targetBrand || showAll) return;
+
+    // Only skip DOM paint if a newer render already painted a real canvas/frame
+    const hasRealFrame = Boolean(upBox.querySelector("canvas, .pdf-sheet-frame:not(:has(.pdf-sheet-label:only-child))"));
+    if (myGen === outputGen && pdfData.renderSeq === mySeq || !hasRealFrame) {
+      upBox.classList.remove("hidden");
+      document.getElementById("builtin-pages")?.classList.add("hidden");
+      upBox.replaceChildren(firstFrame);
+      updatePageVisibility();
+    }
+
     preRenderRemainingPdfPages(pdf, pdfData, total, clampedPage);
   } catch (err) {
     console.error(`[PDF render error: ${targetBrand}]`, err);
-    if (myGen === outputGen && brandKey === targetBrand && pdfData.renderSeq === mySeq) {
+    if (brandKey === targetBrand) {
       upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Could not render PDF: ${esc(err?.message || "Unknown error")}</div></div>`;
       toast("PDF render failed — check console");
     }
