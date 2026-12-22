@@ -162,6 +162,20 @@ function setAmfrDeletedPersisted(deleted) {
 function isAmfrPdfBlocked() { return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted()); }
 function getActiveMenuPages(key = brandKey) { return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES; }
 
+function isAmfrHtmlLocked() {
+  if (brandKey !== "allahMalak") return false;
+  if (forceHtmlFromLink || (typeof isHtmlRequestedInUrl === "function" && isHtmlRequestedInUrl())) return true;
+  try {
+    const params = new URLSearchParams(location.search || "");
+    const v = String(params.get("view") || "").trim().toLowerCase();
+    const b = String(params.get("brand") || "").trim().toLowerCase();
+    if (v === "pdf") return false;
+    return b === "amfr" || b === "allahmalak" || b === "allah_malak" || v === "html" || v === "menu";
+  } catch (_) {
+    return false;
+  }
+}
+
 function openPdfDb() {
   return new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) return reject(new Error("IndexedDB not supported"));
@@ -244,6 +258,7 @@ async function tryFetchHostedPdf() { return false; }
 
 function prewarmPdfDocuments() {
   const key = brandKey;
+  if (key === "allahMalak" && isAmfrHtmlLocked()) return;
   if (!hasUploadedPdf(key)) return;
   const cur = uploadedPdfs[key];
   if (!cur || !cur.file) return;
@@ -278,6 +293,13 @@ async function loadSavedPdfsFromStorage() {
     if (!loadedFromDb) {
       clearBrandPdfEntry(key);
     }
+  }
+
+  if (isAmfrHtmlLocked()) {
+    forceHtmlFromLink = true;
+    showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
+    renderQr();
+    return;
   }
 
   if (activeBrandChanged) { applyBrand(); renderQr(); }
@@ -611,6 +633,11 @@ async function renderPdfToStage(targetBrand, pdfData) {
   const upBox = document.getElementById("uploaded-pages");
   if (!upBox || !pdfData || !pdfData.file) return;
 
+  if (targetBrand === "allahMalak" && isAmfrHtmlLocked()) {
+    showBuiltInHtmlFallback(upBox);
+    return;
+  }
+
   if (!window.pdfjsLib) {
     upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">PDF viewer library failed to load.</div></div>`;
     toast("PDF.js not loaded");
@@ -686,6 +713,12 @@ function syncOutputView() {
   const builtInEl = document.getElementById("builtin-pages");
   const upBox = document.getElementById("uploaded-pages");
   if (!builtInEl || !upBox) return;
+
+  if (isAmfrHtmlLocked()) {
+    forceHtmlFromLink = true;
+    showBuiltInHtmlFallback(upBox);
+    return;
+  }
 
   const activeBrand = brandKey;
   const cur = uploadedPdfs[activeBrand];
