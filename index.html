@@ -36,7 +36,8 @@
       </div>
     </header>
 
-    <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
+      <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div id="pagination-controls" class="flex items-center gap-2 flex-wrap">
           <button type="button" id="btn-prev-page" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">‹ Prev</button>
           <span id="page-text" class="px-2 text-xs font-extrabold tabular-nums">Page 1 / 8</span>
@@ -71,7 +72,7 @@
         <div class="flex items-center justify-between border-b border-black/10 pb-2.5">
           <div>
             <h2 class="font-montserrat font-extrabold text-base">QR Code &amp; Scan</h2>
-            <p class="text-[11px] opacity-75">Scan to open Menu (PDF or ?view=html)</p>
+            <p class="text-[11px] opacity-75">Scan to open Menu (HTML by default, or PDF if uploaded)</p>
           </div>
           <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 font-bold cursor-pointer">✕</button>
         </div>
@@ -82,8 +83,8 @@
             <canvas id="qr-canvas" width="240" height="240" class="rounded-xl border border-black/10 bg-white w-48 h-48"></canvas>
 
             <div class="w-full text-left space-y-1">
-              <label class="block text-[10px] font-bold uppercase opacity-70">Public Menu / PDF URL (optional)</label>
-              <input id="qr-url-input" type="url" oninput="onQrUrlInput(this.value)" placeholder="https://ahmed-8899.github.io/amrmenu/?brand=continental&view=html" class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white border border-black/15" />
+              <label class="block text-[10px] font-bold uppercase opacity-70">Public Menu URL (optional)</label>
+              <input id="qr-url-input" type="url" oninput="onQrUrlInput(this.value)" placeholder="https://ahmed-8899.github.io/amrmenu/?brand=amfr&view=html" class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white border border-black/15" />
             </div>
 
             <div class="w-full text-left space-y-1">
@@ -127,6 +128,6 @@
     </div>
   </div>
 
-  <script src="script.js?v=20261222-11" defer></script>
+  <script src="script.js?v=20261222-12" defer></script>
 </body>
 </html>

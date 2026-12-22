@@ -874,12 +874,13 @@ async function onScanned(val) {
     try { parsed = new URL(cleaned); } catch (_) {}
     const mappedBrand = parsed ? normalizeQrBrandKey(parsed.searchParams.get("brand")) : "";
     const isMenuAppUrl = parsed && parsed.origin === location.origin && parsed.pathname.includes("amrmenu");
+    const wantsHtml = parsed && ["html", "menu"].includes(String(parsed.searchParams.get("view") || "").toLowerCase());
 
-    if (!isMenuAppUrl && parsed && `${parsed.origin}${parsed.pathname}` !== `${location.origin}${location.pathname}`) {
-      window.open(cleaned, "_blank", "noopener,noreferrer");
-      closeQrModal();
-      return;
-    }
+   if (!isMenuAppUrl && !wantsHtml && parsed && `${parsed.origin}${parsed.pathname}` !== `${location.origin}${location.pathname}`) {
+   window.open(cleaned, "_blank", "noopener,noreferrer");
+   closeQrModal();
+   return;
+  }
     if (mappedBrand && BRANDS[mappedBrand]) brandKey = mappedBrand;
     forceHtmlFromLink = true;
     currentPage = 1;
