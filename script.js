@@ -9,7 +9,7 @@ function syncPdfUploadInputs(allowed) {
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
 const DEFAULT_BRAND = "allahMalak"; // "allahMalak" | "continental"
-const OUTPUT_DISPLAY_MODE = "html";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
+const OUTPUT_DISPLAY_MODE = "auto";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
 
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
@@ -386,8 +386,7 @@ function hasPendingSyncPdf() { return false; }
 function isPdfCheckPending() { return false; }
 
 function shouldShowPdfOutput(key = brandKey) {
-  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
-  if (String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") return false;
+  if (String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase() === "html") return false;
   return hasUploadedPdf(key);
 }
 
