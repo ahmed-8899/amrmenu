@@ -162,18 +162,6 @@ function setAmfrDeletedPersisted(deleted) {
 function isAmfrPdfBlocked() { return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted()); }
 function getActiveMenuPages(key = brandKey) { return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES; }
 
-function getUrlViewOverride() {
-  try {
-    const params = new URLSearchParams(location.search || "");
-    const v = String(params.get("view") || "").trim().toLowerCase();
-    if (v === "html" || v === "menu") return "html";
-    if (v === "pdf") return "pdf";
-    return "";
-  } catch (_) {
-    return "";
-  }
-}
-
 function isHtmlRequestedInUrl() {
   if (forceHtmlFromLink) return true;
   return getUrlViewOverride() === "html";
