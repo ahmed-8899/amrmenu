@@ -187,7 +187,11 @@ function isBrandHtmlLockedFromLink(key = brandKey) {
   const urlBrand = getUrlBrandKey();
   if (override === "pdf" && (!urlBrand || urlBrand === key)) return false;
   if (override === "html" && (!urlBrand || urlBrand === key)) return true;
-  return Boolean(linkHtmlBrands[key] || (key === brandKey && forceHtmlFromLink));
+  if (linkHtmlBrands[key]) return true;
+  if (key === brandKey && forceHtmlFromLink) {
+    return !urlBrand || urlBrand === key;
+  }
+  return false;
 }
 
 function getPdfFlagStorageKey(key) { return `${PDF_FLAG_STORAGE_PREFIX}${key}`; }
@@ -828,6 +832,11 @@ function syncOutputView() {
   if (!builtInEl || !upBox) return;
 
   const activeBrand = brandKey;
+  const override = typeof getUrlViewOverride === "function" ? getUrlViewOverride() : "";
+  if (!linkHtmlBrands[activeBrand] && override !== "html") {
+    forceHtmlFromLink = false;
+  }
+
   if (isHtmlForcedNow(activeBrand)) {
     hardLockHtmlView();
     return;
