@@ -583,7 +583,6 @@ function renderBuiltInPages() {
   updatePageVisibility();
 }
 
-
 /* =======================================================================
    4H. PDF RENDERING & UPLOAD / DELETE
    ======================================================================= */
@@ -654,11 +653,17 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
   })();
 }
 
+function isHtmlForcedNow(targetBrand) {
+  if (forceHtmlFromLink || getUrlViewOverride() === "html") return true;
+  if (targetBrand === "allahMalak" && isAmfrHtmlLocked()) return true;
+  return false;
+}
+
 async function renderPdfToStage(targetBrand, pdfData) {
   const upBox = document.getElementById("uploaded-pages");
   if (!upBox || !pdfData || !pdfData.file) return;
 
-  if (targetBrand === "allahMalak" && isAmfrHtmlLocked()) {
+  if (isHtmlForcedNow(targetBrand)) {
     hardLockHtmlView();
     return;
   }
@@ -687,7 +692,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
 
   try {
     const pdf = await ensurePdfDocument(pdfData);
-    if (myGen !== outputGen || (targetBrand === "allahMalak" && isAmfrHtmlLocked())) {
+    if (myGen !== outputGen || isHtmlForcedNow(targetBrand)) {
       hardLockHtmlView();
       return;
     }
@@ -707,7 +712,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
       const frames = [];
       for (let pNum = 1; pNum <= total; pNum++) {
         const frame = await buildPdfPageFrame(pdf, pdfData, pNum, total);
-        if (myGen !== outputGen || (targetBrand === "allahMalak" && isAmfrHtmlLocked())) {
+        if (myGen !== outputGen || isHtmlForcedNow(targetBrand)) {
           hardLockHtmlView();
           return;
         }
@@ -720,7 +725,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
     }
 
     const firstFrame = await buildPdfPageFrame(pdf, pdfData, clampedPage, total);
-    if (myGen !== outputGen || (targetBrand === "allahMalak" && isAmfrHtmlLocked())) {
+    if (myGen !== outputGen || isHtmlForcedNow(targetBrand)) {
       hardLockHtmlView();
       return;
     }
@@ -754,12 +759,12 @@ function syncOutputView() {
   const upBox = document.getElementById("uploaded-pages");
   if (!builtInEl || !upBox) return;
 
-  if (isAmfrHtmlLocked()) {
+  const activeBrand = brandKey;
+  if (isHtmlForcedNow(activeBrand)) {
     hardLockHtmlView();
     return;
   }
 
-  const activeBrand = brandKey;
   const cur = uploadedPdfs[activeBrand];
   const hasBufferedPdf = hasUploadedPdf(activeBrand) && Boolean(cur && (cur.file || cur.bytes));
 
@@ -850,7 +855,6 @@ async function deleteUploadedPdf(targetBrand) {
 window.loadUploadedPdf = loadUploadedPdf;
 window.deleteUploadedPdf = deleteUploadedPdf;
 
-
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
@@ -877,8 +881,10 @@ function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
     forceHtmlFromLink = false;
     return;
   }
-  if (b === "amfr" || b === "allahmalak" || b === "allah_malak" || v === "html" || v === "menu") {
-    if (isBrandAllowed("allahMalak")) brandKey = "allahMalak";
+  if (v === "html" || v === "menu") {
+    if ((b === "amfr" || b === "allahmalak" || b === "allah_malak") && isBrandAllowed("allahMalak")) {
+      brandKey = "allahMalak";
+    }
     forceHtmlFromLink = true;
     currentPage = 1;
     showAll = false;
@@ -1053,9 +1059,9 @@ async function onScanned(val) {
       history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
     } catch (_) {}
 
+    closeQrModal();
     applyBrand();
     renderQr();
-    closeQrModal();
     toast(forceHtmlFromLink ? "Showing HTML Menu" : "Updated Menu View");
     return;
   }
