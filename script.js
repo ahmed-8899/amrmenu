@@ -975,14 +975,15 @@ function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
     forceHtmlFromLink = false;
     return;
   }
-  if (v === "html" || v === "menu") {
+  if (v === "html" || v === "menu" || (!mappedBrand && !v)) {
     const target = mappedBrand || "allahMalak";
     if (BRANDS[target] && isBrandAllowed(target)) {
       markLinkHtmlBrand(target, true);
-      if (target === "continental") linkHtmlBrands.allahMalak = false;
-      brandKey = target;
+      if (target === "allahMalak") {
+        brandKey = "allahMalak";
+        forceHtmlFromLink = true;
+      }
     }
-    forceHtmlFromLink = true;
     currentPage = 1;
     showAll = false;
   }
