@@ -154,6 +154,7 @@ let outputGen = 0;
 let stream = null;
 let raf = null;
 
+const linkHtmlBrands = { allahMalak: false, continental: false };
 const uploadedPdfBlobUrls = { allahMalak: "", continental: "" };
 const uploadedPdfs = {
   allahMalak: { file: null, bytes: null, url: null, name: "", pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source: "", pageCache: null, docPromise: null, pageRenderPromises: null, _backgroundPreRenderStarted: false },
@@ -161,6 +162,19 @@ const uploadedPdfs = {
 };
 const deletedBrands = { allahMalak: false, continental: false };
 const hostedPdfFetchPromises = { allahMalak: null, continental: null };
+
+function markLinkHtmlBrand(key, enabled = true) {
+  if (key === "allahMalak" || key === "continental") {
+    linkHtmlBrands[key] = Boolean(enabled);
+  }
+}
+
+function isBrandHtmlLockedFromLink(key = brandKey) {
+  const override = getUrlViewOverride();
+  if (override === "pdf") return false;
+  if (override === "html") return true;
+  return Boolean(linkHtmlBrands[key] || (key === brandKey && forceHtmlFromLink));
+}
 
 function getPdfFlagStorageKey(key) { return `${PDF_FLAG_STORAGE_PREFIX}${key}`; }
 function setSyncPdfFlag(key, hasPdfFlag) {
@@ -179,19 +193,19 @@ function isAmfrPdfBlocked() { return Boolean(deletedBrands.allahMalak || isAmfrD
 function getActiveMenuPages(key = brandKey) { return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES; }
 
 function isHtmlRequestedInUrl() {
-  if (forceHtmlFromLink) return true;
-  return getUrlViewOverride() === "html";
+  return isBrandHtmlLockedFromLink(brandKey);
 }
 
 function isAmfrHtmlLocked() {
   if (brandKey !== "allahMalak") return false;
   if (getUrlViewOverride() === "pdf") return false;
-  return isHtmlRequestedInUrl();
+  return isBrandHtmlLockedFromLink("allahMalak");
 }
 
 function hardLockHtmlView() {
   outputGen++;
   forceHtmlFromLink = true;
+  markLinkHtmlBrand(brandKey, true);
   const upBox = document.getElementById("uploaded-pages");
   const builtInEl = document.getElementById("builtin-pages");
   if (upBox) {
@@ -285,7 +299,7 @@ async function tryFetchHostedPdf() { return false; }
 
 function prewarmPdfDocuments() {
   const key = brandKey;
-  if (key === "allahMalak" && isAmfrHtmlLocked()) return;
+  if (isBrandHtmlLockedFromLink(key)) return;
   if (!hasUploadedPdf(key)) return;
   const cur = uploadedPdfs[key];
   if (!cur || !cur.file) return;
@@ -322,7 +336,7 @@ async function loadSavedPdfsFromStorage() {
     }
   }
 
-  if (isAmfrHtmlLocked()) {
+  if (isBrandHtmlLockedFromLink(brandKey)) {
     hardLockHtmlView();
     renderQr();
     return;
@@ -412,18 +426,35 @@ function selectBrand(nextKey) {
   if (nextKey === "allahMalak" && !isButtonAllowed("allowBrandAmfrButton")) return;
   if (nextKey === "continental" && !isButtonAllowed("allowBrandContinentalButton")) return;
   if (!BRANDS[nextKey]) return;
+
   brandKey = nextKey;
-  if (getUrlViewOverride() !== "html") forceHtmlFromLink = false;
   currentPage = 1;
   showAll = false;
+  forceHtmlFromLink = isBrandHtmlLockedFromLink(nextKey);
+
+  try {
+    const nextUrl = new URL(location.href);
+    nextUrl.searchParams.set("brand", nextKey === "allahMalak" ? "amfr" : "continental");
+    if (forceHtmlFromLink) {
+      nextUrl.searchParams.set("view", "html");
+    } else if (nextUrl.searchParams.get("view") === "html") {
+      nextUrl.searchParams.delete("view");
+    }
+    history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
+  } catch (_) {}
+
   applyBrand();
+  if (forceHtmlFromLink) {
+    hardLockHtmlView();
+  } else {
+    syncOutputView();
+  }
   renderQr();
   toast(`Switched to ${BRANDS[brandKey].short} Menu`);
 }
 
 function shouldShowPdfOutput(key = brandKey) {
-  if (key === "allahMalak" && isAmfrHtmlLocked()) return false;
-  if (forceHtmlFromLink || getUrlViewOverride() === "html") return false;
+  if (isBrandHtmlLockedFromLink(key)) return false;
   const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
   if (mode === "html") return false;
   return hasUploadedPdf(key);
@@ -656,10 +687,7 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
 }
 
 function isHtmlForcedNow(targetBrand) {
-  const override = typeof getUrlViewOverride === "function" ? getUrlViewOverride() : "";
-  if (forceHtmlFromLink || override === "html") return true;
-  if (targetBrand === "allahMalak" && typeof isAmfrHtmlLocked === "function" && isAmfrHtmlLocked()) return true;
-  return false;
+  return isBrandHtmlLockedFromLink(targetBrand);
 }
 
 async function renderPdfToStage(targetBrand, pdfData) {
@@ -788,6 +816,7 @@ async function loadUploadedPdf(targetBrand, e) {
   if (e && e.target) e.target.value = "";
   if (!file || !BRANDS[targetBrand]) return;
 
+  markLinkHtmlBrand(targetBrand, false);
   forceHtmlFromLink = false;
   outputGen++;
   deletedBrands[targetBrand] = false;
@@ -881,21 +910,22 @@ function getRequestedViewMode() {
 }
 
 function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
-  const b = String(rawBrand || "").trim().toLowerCase();
+  const mappedBrand = normalizeQrBrandKey(rawBrand);
   const v = String(rawView || "").trim().toLowerCase();
   if (v === "pdf") {
+    if (mappedBrand) markLinkHtmlBrand(mappedBrand, false);
     forceHtmlFromLink = false;
     return;
   }
   if (v === "html" || v === "menu") {
-    if ((b === "amfr" || b === "allahmalak" || b === "allah_malak") && isBrandAllowed("allahMalak")) {
-      brandKey = "allahMalak";
+    const target = mappedBrand || "allahMalak";
+    if (BRANDS[target] && isBrandAllowed(target)) {
+      markLinkHtmlBrand(target, true);
+      brandKey = target;
     }
     forceHtmlFromLink = true;
     currentPage = 1;
     showAll = false;
-  } else {
-    forceHtmlFromLink = false;
   }
 }
 
@@ -1162,12 +1192,15 @@ async function onScanned(val) {
         brandKey = mappedBrand;
       }
 
+      const targetForHtml = mappedBrand || brandKey;
       if (rawView === "pdf") {
+        markLinkHtmlBrand(targetForHtml, false);
         forceHtmlFromLink = false;
       } else if (rawView === "html" || rawView === "menu") {
+        markLinkHtmlBrand(targetForHtml, true);
         forceHtmlFromLink = true;
       } else {
-        forceHtmlFromLink = false;
+        forceHtmlFromLink = isBrandHtmlLockedFromLink(brandKey);
       }
 
       try {
