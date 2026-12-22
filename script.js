@@ -9,7 +9,7 @@ function syncPdfUploadInputs(allowed) {
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
 const DEFAULT_BRAND = "allahMalak"; // "allahMalak" | "continental"
-const OUTPUT_DISPLAY_MODE = "pdf";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
+const OUTPUT_DISPLAY_MODE = "html";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
 
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
