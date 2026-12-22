@@ -4,12 +4,11 @@ function syncPdfUploadInputs(allowed) {
   });
 }
 
-
 /* =======================================================================
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
 const DEFAULT_BRAND = "allahMalak"; // "allahMalak" | "continental"
-const OUTPUT_DISPLAY_MODE = "pdf";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
+const OUTPUT_DISPLAY_MODE = "auto";  // "auto" | "pdf" | "html"
 
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
@@ -307,7 +306,6 @@ async function loadSavedPdfsFromStorage() {
   prewarmPdfDocuments();
 }
 
-
 /* =======================================================================
    4F. PERMISSIONS & FEATURE FLAGS
    ======================================================================= */
@@ -342,6 +340,7 @@ function applyBackendFeatureFlags() {
 
   const allowAmfrUpload = isButtonAllowed("allowUploadAmfrButton");
   const allowContinentalUpload = isButtonAllowed("allowUploadContinentalButton");
+  syncPdfUploadInputs(allowAmfrUpload || allowContinentalUpload);
   const amfrInput = document.querySelector('input[type="file"][onchange*="allahMalak"]');
   const continentalInput = document.querySelector('input[type="file"][onchange*="continental"]');
   if (amfrInput) amfrInput.disabled = !allowAmfrUpload;
@@ -370,7 +369,7 @@ function applyBackendFeatureFlags() {
 }
 
 /* =======================================================================
-   4G. BRAND SWITCHING & MENU RENDERING
+   4G. BRAND SWITCHING, PAGINATION & MENU RENDERING
    ======================================================================= */
 function esc(s) { return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
 function toast(msg) {
@@ -400,29 +399,17 @@ function isHtmlRequestedInUrl() {
     const v = String(params.get("view") || "").trim().toLowerCase();
     const brand = String(params.get("brand") || "").trim().toLowerCase();
     if (v === "pdf") return false;
-    return v === "html" || v === "menu" || brand === "amfr" || brand === "allahmalak";
+    return v === "html" || v === "menu" || brand === "amfr" || brand === "allahmalak" || brand === "allah_malak";
   } catch (_) {
     return false;
   }
 }
 
-function applyLinkViewOverrideOnLoad() {
-  const params = new URLSearchParams(location.search || "");
-  const v = String(params.get("view") || "").trim().toLowerCase();
-  const brand = String(params.get("brand") || "").trim().toLowerCase();
-
-  if (v === "pdf") {
-    forceHtmlFromLink = false;
-  } else if (v === "html" || v === "menu" || brand === "amfr" || brand === "allahmalak") {
-    forceHtmlFromLink = true;
-    showAll = false;
-    currentPage = 1;
-  }
-}
-
 function shouldShowPdfOutput(key = brandKey) {
+  if (key === "allahMalak" && isAmfrHtmlLocked()) return false;
   if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
-  if (String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase() === "html") return false;
+  const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
+  if (mode === "html") return false;
   return hasUploadedPdf(key);
 }
 
@@ -430,6 +417,100 @@ function hasPdf(key = brandKey) { return hasUploadedPdf(key); }
 function hasPendingSyncPdf() { return false; }
 function isPdfCheckPending() { return false; }
 
+function getTotalPagesForView() {
+  if (shouldShowPdfOutput(brandKey)) {
+    return Math.max(1, Number(uploadedPdfs[brandKey]?.totalPages) || 1);
+  }
+  return Math.max(1, getActiveMenuPages(brandKey).length);
+}
+
+function getCurrentPageForView() {
+  if (shouldShowPdfOutput(brandKey)) {
+    return Math.max(1, Number(uploadedPdfs[brandKey]?.page) || 1);
+  }
+  return Math.max(1, Number(currentPage) || 1);
+}
+
+function syncMidArrows() {
+  const total = getTotalPagesForView();
+  const cur = getCurrentPageForView();
+  const prevBtn = document.getElementById("btn-mid-prev");
+  const nextBtn = document.getElementById("btn-mid-next");
+  if (prevBtn) prevBtn.classList.toggle("hidden", showAll || cur <= 1 || !isButtonAllowed("allowPrevPageButton"));
+  if (nextBtn) nextBtn.classList.toggle("hidden", showAll || cur >= total || !isButtonAllowed("allowNextPageButton"));
+}
+
+function updatePageVisibility() {
+  const isPdfView = shouldShowPdfOutput(brandKey);
+  const total = getTotalPagesForView();
+  const cur = isPdfView
+    ? Math.max(1, Math.min(total, Number(uploadedPdfs[brandKey]?.page) || 1))
+    : Math.max(1, Math.min(total, Number(currentPage) || 1));
+
+  if (!isPdfView) currentPage = cur;
+
+  const pageText = document.getElementById("page-text");
+  if (pageText) pageText.textContent = showAll ? `All Pages (${total})` : `Page ${cur} / ${total}`;
+
+  const btnPrev = document.getElementById("btn-prev-page");
+  const btnNext = document.getElementById("btn-next-page");
+  const btnAll = document.getElementById("btn-view-all");
+  if (btnPrev) btnPrev.disabled = showAll || cur <= 1 || !isButtonAllowed("allowPrevPageButton");
+  if (btnNext) btnNext.disabled = showAll || cur >= total || !isButtonAllowed("allowNextPageButton");
+  if (btnAll) btnAll.textContent = showAll ? "Single Page" : "Show All Pages";
+
+  if (!isPdfView) {
+    const builtInEl = document.getElementById("builtin-pages");
+    if (builtInEl) {
+      const pages = Array.from(builtInEl.children);
+      pages.forEach((node, idx) => {
+        node.classList.toggle("hidden", !showAll && idx !== cur - 1);
+      });
+    }
+  }
+
+  syncMidArrows();
+}
+
+function goPage(targetPage) {
+  const total = getTotalPagesForView();
+  const clamped = Math.max(1, Math.min(total, Number(targetPage) || 1));
+  showAll = false;
+  if (shouldShowPdfOutput(brandKey)) {
+    const cur = uploadedPdfs[brandKey];
+    if (cur) {
+      cur.page = clamped;
+      updatePageVisibility();
+      renderPdfToStage(brandKey, cur);
+      return;
+    }
+  }
+  currentPage = clamped;
+  updatePageVisibility();
+}
+
+function changePage(d) {
+  if (d < 0 && !isButtonAllowed("allowPrevPageButton")) return;
+  if (d > 0 && !isButtonAllowed("allowNextPageButton")) return;
+  showAll = false;
+  if (shouldShowPdfOutput(brandKey)) {
+    const cur = uploadedPdfs[brandKey];
+    let target = Math.max(1, (Number(cur?.page) || 1) + Number(d || 0));
+    if (cur?.totalPages > 0) target = Math.min(cur.totalPages, target);
+    if (cur) cur.page = target;
+    updatePageVisibility();
+    renderPdfToStage(brandKey, cur);
+    return;
+  }
+  goPage(currentPage + d);
+}
+
+function toggleShowAll() {
+  if (!isButtonAllowed("allowShowAllButton")) return;
+  showAll = !showAll;
+  updatePageVisibility();
+  if (shouldShowPdfOutput(brandKey)) renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
+}
 
 function applyBrand() {
   const isAmfr = brandKey === "allahMalak";
@@ -486,77 +567,6 @@ function renderBuiltInPages() {
   if (!box) return;
   box.innerHTML = activePages.map((p) => renderPageCard(p, b, activePages.length)).join("");
   updatePageVisibility();
-}
-
-function syncMidArrows() {
-  const leftArrow = document.getElementById("btn-mid-prev"), rightArrow = document.getElementById("btn-mid-next");
-  if (leftArrow) {
-    leftArrow.classList.toggle("hidden", !isButtonAllowed("allowPrevPageButton"));
-    const atFirst = shouldShowPdfOutput(brandKey) ? (Number(uploadedPdfs[brandKey].page) || 1) <= 1 : currentPage <= 1;
-    leftArrow.classList.toggle("is-disabled", atFirst);
-  }
-  if (rightArrow) {
-    rightArrow.classList.toggle("hidden", !isButtonAllowed("allowNextPageButton"));
-    const atLast = shouldShowPdfOutput(brandKey)
-      ? (uploadedPdfs[brandKey].totalPages > 0 && (Number(uploadedPdfs[brandKey].page) || 1) >= uploadedPdfs[brandKey].totalPages)
-      : currentPage >= getActiveMenuPages(brandKey).length;
-    rightArrow.classList.toggle("is-disabled", atLast);
-  }
-}
-
-function updatePageVisibility() {
-  const pageTextEl = document.getElementById("page-text"), viewAllBtn = document.getElementById("btn-view-all");
-  if (shouldShowPdfOutput(brandKey)) {
-    const cur = uploadedPdfs[brandKey], total = Number(cur.totalPages) || 0;
-    const activePage = Math.max(1, total > 0 ? Math.min(total, Number(cur.page) || 1) : (Number(cur.page) || 1));
-    cur.page = activePage;
-    if (pageTextEl) pageTextEl.textContent = showAll ? (total ? `All ${total} Pages` : `${BRANDS[brandKey].short}: All Pages`) : (total ? `Page ${activePage} / ${total}` : `${BRANDS[brandKey].short}: Page ${activePage}`);
-    if (viewAllBtn) viewAllBtn.textContent = showAll ? "Single Page" : (total ? `Show All ${total} Pages` : "Show All Pages");
-    syncMidArrows();
-    return;
-  }
-  const activePages = getActiveMenuPages(brandKey), totalHtml = activePages.length;
-  currentPage = Math.max(1, Math.min(totalHtml, currentPage));
-  document.querySelectorAll("#builtin-pages .pdf-page").forEach((el, idx) => el.classList.toggle("hidden", !showAll && idx !== currentPage - 1));
-  if (pageTextEl) pageTextEl.textContent = showAll ? `All ${totalHtml} Pages` : `Page ${currentPage} / ${totalHtml}`;
-  if (viewAllBtn) viewAllBtn.textContent = showAll ? "Single Page" : `Show All ${totalHtml} Pages`;
-  syncMidArrows();
-}
-
-function goPage(n) {
-  showAll = false;
-  if (shouldShowPdfOutput(brandKey)) {
-    const cur = uploadedPdfs[brandKey];
-    cur.page = cur.totalPages > 0 ? Math.min(cur.totalPages, Math.max(1, n)) : Math.max(1, n);
-    updatePageVisibility();
-    renderPdfToStage(brandKey, cur);
-    return;
-  }
-  currentPage = Math.max(1, Math.min(getActiveMenuPages(brandKey).length, n));
-  updatePageVisibility();
-}
-
-function changePage(d) {
-  if (d < 0 && !isButtonAllowed("allowPrevPageButton")) return;
-  if (d > 0 && !isButtonAllowed("allowNextPageButton")) return;
-  showAll = false;
-  if (shouldShowPdfOutput(brandKey)) {
-    const cur = uploadedPdfs[brandKey];
-    let target = Math.max(1, (Number(cur.page) || 1) + Number(d || 0));
-    if (cur.totalPages > 0) target = Math.min(cur.totalPages, target);
-    cur.page = target;
-    updatePageVisibility();
-    renderPdfToStage(brandKey, cur);
-    return;
-  }
-  goPage(currentPage + d);
-}
-
-function toggleShowAll() {
-  if (!isButtonAllowed("allowShowAllButton")) return;
-  showAll = !showAll;
-  updatePageVisibility();
-  if (shouldShowPdfOutput(brandKey)) renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
 }
 
 /* =======================================================================
