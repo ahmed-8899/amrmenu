@@ -1,7 +1,7 @@
 {
   "allowBrandAmfrButton": true,
   "allowBrandContinentalButton": true,
-  "allowQrScanButton": false,
+  "allowQrScanButton": true,
   "allowPrevPageButton": true,
   "allowNextPageButton": true,
   "allowShowAllButton": true,

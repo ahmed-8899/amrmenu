@@ -26,7 +26,7 @@ const BACKEND_ACCESS_CONFIG = {
 
 const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
 const EMBEDDED_PDFS = { allahMalak: "", continental: "" };
-const HOSTED_PDF_URLS = { allahMalak: "", continental: "./continental-menu.pdf" };
+const HOSTED_PDF_URLS = { allahMalak: "", continental: "" };
 
 /* =======================================================================
    4B. BRAND DETAILS
@@ -239,13 +239,8 @@ function hasUploadedPdf(key = brandKey) {
   return cur.source === "upload" || cur.source === "db";
 }
 
-function canHaveHostedPdf() {
-  return false;
-}
-
-async function tryFetchHostedPdf() {
-  return false;
-}
+function canHaveHostedPdf() { return false; }
+async function tryFetchHostedPdf() { return false; }
 
 function prewarmPdfDocuments() {
   const key = brandKey;
@@ -386,17 +381,9 @@ function isHtmlRequestedInUrl() {
   }
 }
 
-function hasPdf(key = brandKey) {
-  return hasUploadedPdf(key);
-}
-
-function hasPendingSyncPdf() {
-  return false;
-}
-
-function isPdfCheckPending() {
-  return false;
-}
+function hasPdf(key = brandKey) { return hasUploadedPdf(key); }
+function hasPendingSyncPdf() { return false; }
+function isPdfCheckPending() { return false; }
 
 function shouldShowPdfOutput(key = brandKey) {
   if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
@@ -532,9 +519,9 @@ function toggleShowAll() {
   if (shouldShowPdfOutput(brandKey)) renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
 }
 
-// * =======================================================================
-//    4H. PDF RENDERING & UPLOAD / DELETE
-//    ======================================================================= */
+/* =======================================================================
+   4H. PDF RENDERING & UPLOAD / DELETE
+   ======================================================================= */
 function bindMidPageArrows() {
   const prevArrow = document.getElementById("btn-mid-prev"), nextArrow = document.getElementById("btn-mid-next");
   if (prevArrow && !prevArrow.dataset.bound) { prevArrow.dataset.bound = "1"; prevArrow.addEventListener("click", (e) => { e.preventDefault(); changePage(-1); }); }
@@ -733,6 +720,7 @@ async function deleteUploadedPdf(targetBrand) {
 
 window.loadUploadedPdf = loadUploadedPdf;
 window.deleteUploadedPdf = deleteUploadedPdf;
+
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */

@@ -36,8 +36,7 @@
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
-      <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+    <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
         <div id="pagination-controls" class="flex items-center gap-2 flex-wrap">
           <button type="button" id="btn-prev-page" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">‹ Prev</button>
           <span id="page-text" class="px-2 text-xs font-extrabold tabular-nums">Page 1 / 8</span>
@@ -45,7 +44,7 @@
           <button type="button" id="btn-view-all" onclick="toggleShowAll()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">Show All Pages</button>
         </div>
 
-       <div id="pdf-action-buttons" class="hidden flex items-center gap-2 flex-wrap">
+        <div id="pdf-action-buttons" class="hidden flex items-center gap-2 flex-wrap">
           <label id="label-upload-amfr" class="hidden px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
             Upload AMFR PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('allahMalak', event)" />
@@ -57,6 +56,7 @@
           <button type="button" id="btn-delete-amfr" onclick="deleteUploadedPdf('allahMalak')" class="hidden px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">Delete AMFR PDF</button>
           <button type="button" id="btn-delete-continental" onclick="deleteUploadedPdf('continental')" class="hidden px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">Delete Continental PDF</button>
         </div>
+      </div>
 
       <div id="pdf-stage" class="flex flex-col items-center justify-center gap-6 w-full">
         <button type="button" id="btn-mid-prev" aria-label="Previous Menu Page" title="Previous Page" class="no-print menu-side-arrow arrow-left">‹</button>
