@@ -591,6 +591,13 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
 async function renderPdfToStage(targetBrand, pdfData) {
   const upBox = document.getElementById("uploaded-pages");
   if (!upBox || !pdfData || !pdfData.file) return;
+
+  if (!window.pdfjsLib) {
+    upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">PDF viewer library failed to load.</div></div>`;
+    toast("PDF.js not loaded");
+    return;
+  }
+
   pdfData.renderSeq = (Number(pdfData.renderSeq) || 0) + 1;
   const mySeq = pdfData.renderSeq;
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
@@ -600,15 +607,22 @@ async function renderPdfToStage(targetBrand, pdfData) {
     updatePageVisibility();
     return;
   }
-  if (!upBox.children.length) upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Loading PDF…</div></div>`;
+
+  if (!upBox.children.length) {
+    upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Loading PDF…</div></div>`;
+  }
 
   try {
     const pdf = await ensurePdfDocument(pdfData);
-    if (!pdf || !pdf.numPages) return;
+    if (!pdf || !pdf.numPages) {
+      throw new Error("PDF document could not be parsed.");
+    }
+
     const total = Number(pdf.numPages) || 0;
     pdfData.totalPages = total;
     const clampedPage = Math.max(1, Math.min(total, requestedPage));
     pdfData.page = clampedPage;
+
     if (brandKey !== targetBrand || uploadedPdfs[targetBrand] !== pdfData) return;
     updatePageVisibility();
 
@@ -629,12 +643,21 @@ async function renderPdfToStage(targetBrand, pdfData) {
     upBox.replaceChildren(firstFrame);
     updatePageVisibility();
     preRenderRemainingPdfPages(pdf, pdfData, total, clampedPage);
-  } catch (_) {}
+  } catch (err) {
+    console.error(`[PDF render error: ${targetBrand}]`, err);
+    if (brandKey === targetBrand && pdfData.renderSeq === mySeq) {
+      upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Could not render PDF: ${esc(err?.message || "Unknown error")}</div></div>`;
+      toast("PDF render failed — check console");
+    }
+  }
 }
 
 function showBuiltInHtmlFallback(upBox) {
   renderBuiltInPages();
-  if (upBox) { upBox.classList.add("hidden"); upBox.innerHTML = ""; }
+  if (upBox) {
+    upBox.classList.add("hidden");
+    upBox.innerHTML = "";
+  }
   const builtInEl = document.getElementById("builtin-pages");
   if (builtInEl) builtInEl.classList.remove("hidden");
   updatePageVisibility();
@@ -647,7 +670,7 @@ function syncOutputView() {
 
   const activeBrand = brandKey;
   const cur = uploadedPdfs[activeBrand];
-  const hasBufferedPdf = hasUploadedPdf(activeBrand) && Boolean(cur && cur.file);
+  const hasBufferedPdf = hasUploadedPdf(activeBrand) && Boolean(cur && (cur.file || cur.bytes));
 
   if (shouldShowPdfOutput(activeBrand) && hasBufferedPdf) {
     builtInEl.classList.add("hidden");
@@ -668,9 +691,20 @@ async function loadUploadedPdf(targetBrand, e) {
   if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
     setAmfrDeletedPersisted(false);
   }
-  if (typeof setSyncPdfFlag === "function") setSyncPdfFlag(targetBrand, true);
+
+  let bytes = null;
+  try {
+    const buf = await file.arrayBuffer();
+    bytes = new Uint8Array(buf.byteLength);
+    bytes.set(new Uint8Array(buf));
+  } catch (err) {
+    console.error(`[PDF read error: ${targetBrand}]`, err);
+    toast("Could not read selected PDF");
+    return;
+  }
+
   if (typeof setBrandPdfEntry === "function") {
-    setBrandPdfEntry(targetBrand, file, null, file.name, "upload");
+    setBrandPdfEntry(targetBrand, file, bytes, file.name, "upload");
   }
 
   showAll = false;
@@ -683,16 +717,14 @@ async function loadUploadedPdf(targetBrand, e) {
   renderQr();
 
   try {
-    const buf = await file.arrayBuffer();
-    const bytes = new Uint8Array(buf.byteLength);
-    bytes.set(new Uint8Array(buf));
-    if (uploadedPdfs && uploadedPdfs[targetBrand]) {
-      uploadedPdfs[targetBrand].bytes = bytes;
-    }
     if (typeof savePdfToDb === "function") {
       await savePdfToDb(targetBrand, file, bytes);
     }
-  } catch (_) {}
+  } catch (err) {
+    console.warn(`[PDF IndexedDB save warning: ${targetBrand}]`, err);
+    toast("PDF shown for session (storage save failed)");
+    return;
+  }
 
   toast(`Uploaded ${BRANDS[targetBrand].short} PDF: ${file.name}`);
 }
@@ -706,7 +738,9 @@ async function deleteUploadedPdf(targetBrand) {
   if (typeof clearBrandPdfEntry === "function") clearBrandPdfEntry(targetBrand);
   try {
     if (typeof deletePdfFromDb === "function") await deletePdfFromDb(targetBrand);
-  } catch (_) {}
+  } catch (err) {
+    console.warn(`[PDF IndexedDB delete warning: ${targetBrand}]`, err);
+  }
 
   showAll = false;
   currentPage = 1;
