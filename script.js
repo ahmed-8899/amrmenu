@@ -374,22 +374,25 @@ function selectBrand(nextKey) {
 
 function isHtmlRequestedInUrl() {
   try {
-    const v = String(new URLSearchParams(location.search || "").get("view") || "").trim().toLowerCase();
-    return v === "html" || v === "menu";
+    const params = new URLSearchParams(location.search || "");
+    const v = String(params.get("view") || "").trim().toLowerCase();
+    const brand = String(params.get("brand") || "").trim().toLowerCase();
+    return v === "html" || v === "menu" || (brand === "amfr" && v !== "pdf");
   } catch (_) {
     return false;
   }
 }
-
-function hasPdf(key = brandKey) { return hasUploadedPdf(key); }
-function hasPendingSyncPdf() { return false; }
-function isPdfCheckPending() { return false; }
 
 function shouldShowPdfOutput(key = brandKey) {
   if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
   if (String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase() === "html") return false;
   return hasUploadedPdf(key);
 }
+
+function hasPdf(key = brandKey) { return hasUploadedPdf(key); }
+function hasPendingSyncPdf() { return false; }
+function isPdfCheckPending() { return false; }
+
 
 function applyBrand() {
   const isAmfr = brandKey === "allahMalak";
@@ -678,6 +681,8 @@ function syncOutputView() {
     upBox.classList.remove("hidden");
     renderPdfToStage(activeBrand, cur);
   } else {
+    upBox.classList.add("hidden");
+    upBox.innerHTML = "";
     showBuiltInHtmlFallback(upBox);
   }
 }
