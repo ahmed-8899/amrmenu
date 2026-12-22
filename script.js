@@ -877,7 +877,7 @@ function normalizeQrBrandKey(raw) {
 }
 
 function getRequestedViewMode() {
-  return getUrlViewOverride();
+  return typeof getUrlViewOverride === "function" ? getUrlViewOverride() : "";
 }
 
 function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
@@ -894,6 +894,8 @@ function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
     forceHtmlFromLink = true;
     currentPage = 1;
     showAll = false;
+  } else {
+    forceHtmlFromLink = false;
   }
 }
 
