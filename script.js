@@ -816,12 +816,6 @@ function applyLinkViewOverrideOnLoad() {
   } catch (_) {}
 }
 
-function applyLinkViewOverrideOnLoad() {
-  const mode = getRequestedViewMode();
-  if (mode === "html") { forceHtmlFromLink = true; showAll = false; currentPage = 1; }
-  else if (mode === "pdf") { forceHtmlFromLink = false; }
-}
-
 function getDefaultHostedUrl() {
   const base = (location.protocol === "http:" || location.protocol === "https:") ? location.href.split("#")[0].split("?")[0] : LIVE_BASE_URL;
   if (!base) return "";
@@ -963,7 +957,6 @@ async function onScanned(val) {
 
     const mappedBrand = parsed ? normalizeQrBrandKey(parsed.searchParams.get("brand")) : "";
     const rawView = parsed ? String(parsed.searchParams.get("view") || "").trim().toLowerCase() : "";
-    const wantsHtml = rawView === "html" || rawView === "menu";
 
     if (!isAmrmenuHostedUrl(parsed)) {
       window.open(cleaned, "_blank", "noopener,noreferrer");
@@ -975,9 +968,7 @@ async function onScanned(val) {
       brandKey = mappedBrand;
     }
 
-    forceHtmlFromLink = wantsHtml || mappedBrand === "allahMalak";
-    currentPage = 1;
-    showAll = false;
+    forceAmfrHtmlFromScanOrQuery(parsed?.searchParams.get("brand"), rawView);
 
     try {
       const nextUrl = new URL(location.href);
@@ -1052,7 +1043,7 @@ function initMenuApp() {
   (async () => {
     await loadRemoteButtonPermissions().catch(() => {});
     await loadSavedPdfsFromStorage().catch(() => {});
-    applyLinkViewOverrideOnLoad();
+    applyQueryBrandImmediate();
     applyBrand();
     applyBackendFeatureFlags();
     renderQr();
