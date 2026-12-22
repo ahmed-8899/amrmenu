@@ -1345,17 +1345,21 @@ function ensureMenuStageVisible(reason = "qr-guard") {
     document.body.classList.add("ui-ready");
   }
 
+  // NEVER wipe #uploaded-pages if this brand should show its PDF!
+  if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(brandKey)) {
+    const builtInEl = document.getElementById("builtin-pages");
+    const upBox = document.getElementById("uploaded-pages");
+    if (builtInEl) builtInEl.classList.add("hidden");
+    if (upBox) upBox.classList.remove("hidden");
+    return;
+  }
+
   const builtInEl = document.getElementById("builtin-pages");
   const upBox = document.getElementById("uploaded-pages");
   if (!builtInEl) return;
 
-  const hasVisibleUploaded =
-    upBox &&
-    !upBox.classList.contains("hidden") &&
-    upBox.children.length > 0 &&
-    upBox.offsetHeight > 0;
-
-  if (hasVisibleUploaded) return;
+const hasVisibleUploaded = upBox && !upBox.classList.contains("hidden") && upBox.children.length > 0 && upBox.offsetHeight > 0;
+if (hasVisibleUploaded) return;
 
   if (typeof renderBuiltInPages === "function" && builtInEl.children.length === 0) {
     try {
@@ -1442,7 +1446,6 @@ function applyQueryBrandImmediate() {
   } catch (_) {}
 }
 
-
 function initMenuApp() {
   applyQueryBrandImmediate();
   bindMidPageArrows();
@@ -1458,15 +1461,10 @@ function initMenuApp() {
     applyBrand();
     applyBackendFeatureFlags();
     renderQr();
-    syncOutputView();
+    // loadSavedPdfsFromStorage() already calls syncOutputView(),
+    // and ensureMenuStageVisible will now respect PDF mode.
     ensureMenuStageVisible("init-async");
   })();
-}
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initMenuApp, { once: true });
-} else {
-  initMenuApp();
 }
 
 /* =======================================================================
