@@ -1461,64 +1461,12 @@ function initMenuApp() {
     applyBrand();
     applyBackendFeatureFlags();
     renderQr();
-    // loadSavedPdfsFromStorage() already calls syncOutputView(),
-    // and ensureMenuStageVisible will now respect PDF mode.
     ensureMenuStageVisible("init-async");
   })();
 }
 
-/* =======================================================================
-   FAST BOOT / BRAND-SWITCH GUARD (DROP AT BOTTOM OF script.js)
-   ======================================================================= */
-(() => {
-  const _origHardLock = typeof hardLockHtmlView === "function" ? hardLockHtmlView : null;
-  const _origSync = typeof syncOutputView === "function" ? syncOutputView : null;
-  const _origSelect = typeof selectBrand === "function" ? selectBrand : null;
-
-  function clearStaleContinentalLock() {
-    if (typeof linkHtmlBrands === "object" && linkHtmlBrands) {
-      linkHtmlBrands.continental = false;
-    }
-    if (brandKey === "continental") {
-      const hasHtmlParam = new URLSearchParams(location.search || "").get("view") === "html";
-      if (!hasHtmlParam) forceHtmlFromLink = false;
-    }
-  }
-
-  if (_origHardLock) {
-    window.hardLockHtmlView = hardLockHtmlView = function guardedHardLockHtmlView() {
-      if (brandKey === "continental") {
-        const hasHtmlParam = new URLSearchParams(location.search || "").get("view") === "html";
-        if (!hasHtmlParam) {
-          forceHtmlFromLink = false;
-          if (typeof linkHtmlBrands === "object" && linkHtmlBrands) linkHtmlBrands.continental = false;
-          if (_origSync) return _origSync();
-        }
-      }
-      return _origHardLock.apply(this, arguments);
-    };
-  }
-
-  if (_origSelect) {
-    window.selectBrand = selectBrand = function guardedSelectBrand(nextKey) {
-      const res = _origSelect.apply(this, arguments);
-      if (nextKey === "continental") {
-        clearStaleContinentalLock();
-        if (_origSync) _origSync();
-      }
-      return res;
-    };
-  }
-
-  if (_origSync) {
-    window.syncOutputView = syncOutputView = function guardedSyncOutputView() {
-      clearStaleContinentalLock();
-      return _origSync.apply(this, arguments);
-    };
-  }
-
-  setTimeout(() => {
-    clearStaleContinentalLock();
-    if (_origSync) _origSync();
-  }, 0);
-})();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initMenuApp, { once: true });
+} else {
+  initMenuApp();
+}
