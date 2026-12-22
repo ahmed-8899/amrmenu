@@ -377,9 +377,24 @@ function isHtmlRequestedInUrl() {
     const params = new URLSearchParams(location.search || "");
     const v = String(params.get("view") || "").trim().toLowerCase();
     const brand = String(params.get("brand") || "").trim().toLowerCase();
-    return v === "html" || v === "menu" || (brand === "amfr" && v !== "pdf");
+    if (v === "pdf") return false;
+    return v === "html" || v === "menu" || brand === "amfr" || brand === "allahmalak";
   } catch (_) {
     return false;
+  }
+}
+
+function applyLinkViewOverrideOnLoad() {
+  const params = new URLSearchParams(location.search || "");
+  const v = String(params.get("view") || "").trim().toLowerCase();
+  const brand = String(params.get("brand") || "").trim().toLowerCase();
+
+  if (v === "pdf") {
+    forceHtmlFromLink = false;
+  } else if (v === "html" || v === "menu" || brand === "amfr" || brand === "allahmalak") {
+    forceHtmlFromLink = true;
+    showAll = false;
+    currentPage = 1;
   }
 }
 
