@@ -246,7 +246,7 @@ input[type="url"], input[type="text"] { outline: none; }
   position: fixed !important;
   top: 50% !important;
   transform: translateY(-50%) !important;
-  z-index: 999 !important;
+  z-index: 20 !important;
   width: 44px;
   height: 44px;
   border-radius: 9999px;
@@ -279,9 +279,10 @@ input[type="url"], input[type="text"] { outline: none; }
   left: auto !important;
 }
 
-.menu-side-arrow.is-disabled {
+.menu-side-arrow.is-disabled,
+.menu-side-arrow:disabled {
   opacity: 0.45 !important;
-  pointer-events: auto !important;
+  cursor: not-allowed;
 }
 
 .menu-side-arrow.hidden {
@@ -322,7 +323,7 @@ input[type="url"], input[type="text"] { outline: none; }
   flex: 0 0 auto;
   width: min(100%, 660px);
   max-width: 660px;
-} 
+}
 
 body.allah-malak .pdf-page {
   background: linear-gradient(160deg, #FCFBF8 0%, #F7F7F2 70%, #EAE4D0 100%);
@@ -359,7 +360,6 @@ body.allah-malak .pdf-page {
   .pdf-page { box-shadow: none !important; border: none !important; max-width: 100% !important; }
 }
 
-
 /* ---------------------------------------------------------------------
    2E. PREVENT INITIAL BUTTON / CONTROL FLASH BEFORE JS INIT
    --------------------------------------------------------------------- */
@@ -387,11 +387,7 @@ body:not(.ui-ready) #btn-delete-continental {
   display: none !important;
 }
 
-
 /* =====================================================================
-   AMFR LETTERHEAD EXACT FLOURISH & SHEET STYLING
-   ===================================================================== */
- /* =====================================================================
    AMFR PURE HTML/CSS/SVG LETTERHEAD THEME (NO IMAGE URLS NEEDED)
    ===================================================================== */
 .amfr-lh-sheet {
