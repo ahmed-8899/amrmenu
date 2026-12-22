@@ -495,6 +495,9 @@ function selectBrand(nextKey) {
 }
 
 function shouldShowPdfOutput(key = brandKey) {
+  if (key === "allahMalak" && (linkHtmlBrands.allahMalak || forceHtmlFromLink)) {
+    return false;
+  }
   if (isBrandHtmlLockedFromLink(key)) return false;
   const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
   if (mode === "html") return false;
@@ -656,6 +659,8 @@ function renderBuiltInPages() {
   box.innerHTML = activePages.map((p) => renderPageCard(p, b, activePages.length)).join("");
   updatePageVisibility();
 }
+
+
 
 /* =======================================================================
    4H. PDF RENDERING & UPLOAD / DELETE
@@ -827,7 +832,6 @@ async function renderPdfToStage(targetBrand, pdfData) {
   }
 }
 
-
 function showBuiltInHtmlFallback(upBox) {
   outputGen++;
   renderBuiltInPages();
@@ -852,6 +856,11 @@ function syncOutputView() {
   }
 
   if (isHtmlForcedNow(activeBrand)) {
+    hardLockHtmlView();
+    return;
+  }
+
+  if (activeBrand === "allahMalak" && (linkHtmlBrands.allahMalak || forceHtmlFromLink || override === "html")) {
     hardLockHtmlView();
     return;
   }
@@ -949,6 +958,7 @@ async function deleteUploadedPdf(targetBrand) {
 
 window.loadUploadedPdf = loadUploadedPdf;
 window.deleteUploadedPdf = deleteUploadedPdf;
+
 
 
 /* =======================================================================
