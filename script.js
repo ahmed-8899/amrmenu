@@ -9,7 +9,7 @@ function syncPdfUploadInputs(allowed) {
    4A. BACKEND SETTINGS & PERMISSIONS (EASY EDIT SECTION)
    ======================================================================= */
 const DEFAULT_BRAND = "allahMalak"; // "allahMalak" | "continental"
-const OUTPUT_DISPLAY_MODE = "auto";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
+const OUTPUT_DISPLAY_MODE = "pdf";  // "pdf" = show uploaded/hosted PDFs; "html" = always HTML
 
 const BACKEND_ACCESS_CONFIG = {
   allowBrandAmfrButton: true,
@@ -792,6 +792,28 @@ function getRequestedViewMode() {
     if (v === "pdf") return "pdf";
   } catch (_) {}
   return "";
+}
+
+function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
+  const b = String(rawBrand || "").trim().toLowerCase();
+  const v = String(rawView || "").trim().toLowerCase();
+  if (v === "pdf") {
+    forceHtmlFromLink = false;
+    return;
+  }
+  if (b === "amfr" || b === "allahmalak" || b === "allah_malak" || v === "html" || v === "menu") {
+    if (isBrandAllowed("allahMalak")) brandKey = "allahMalak";
+    forceHtmlFromLink = true;
+    currentPage = 1;
+    showAll = false;
+  }
+}
+
+function applyLinkViewOverrideOnLoad() {
+  try {
+    const params = new URLSearchParams(location.search || "");
+    forceAmfrHtmlFromScanOrQuery(params.get("brand"), params.get("view"));
+  } catch (_) {}
 }
 
 function applyLinkViewOverrideOnLoad() {
