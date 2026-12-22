@@ -1349,6 +1349,7 @@ function applyQueryBrandImmediate() {
   } catch (_) {}
 }
 
+
 function initMenuApp() {
   applyQueryBrandImmediate();
   bindMidPageArrows();
