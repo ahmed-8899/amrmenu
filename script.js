@@ -897,6 +897,18 @@ async function scanImageFile(e) {
 
 function simulateScanOpenPdf() { onScanned(getQrPayload()); }
 
+function isAmrmenuHostedUrl(parsed) {
+  if (!parsed) return false;
+  if (parsed.origin === location.origin) return true;
+  try {
+    const live = new URL(LIVE_BASE_URL);
+    const liveBase = live.pathname.endsWith("/") ? live.pathname : `${live.pathname}/`;
+    return parsed.origin === live.origin && parsed.pathname.startsWith(liveBase);
+  } catch (_) {
+    return false;
+  }
+}
+
 async function onScanned(val) {
   stopCam();
   const cleaned = String(val || "").trim();
@@ -907,11 +919,11 @@ async function onScanned(val) {
     let parsed = null;
     try { parsed = new URL(cleaned); } catch (_) {}
 
-    const sameOrigin = parsed && parsed.origin === location.origin;
     const mappedBrand = parsed ? normalizeQrBrandKey(parsed.searchParams.get("brand")) : "";
     const rawView = parsed ? String(parsed.searchParams.get("view") || "").trim().toLowerCase() : "";
+    const wantsHtml = rawView === "html" || rawView === "menu";
 
-    if (!sameOrigin) {
+    if (!isAmrmenuHostedUrl(parsed)) {
       window.open(cleaned, "_blank", "noopener,noreferrer");
       closeQrModal();
       return;
@@ -920,11 +932,17 @@ async function onScanned(val) {
     if (mappedBrand && BRANDS[mappedBrand] && isBrandAllowed(mappedBrand)) {
       brandKey = mappedBrand;
     }
-    forceHtmlFromLink = (rawView === "html" || rawView === "menu");
+
+    forceHtmlFromLink = wantsHtml || mappedBrand === "allahMalak";
     currentPage = 1;
     showAll = false;
 
-    try { history.replaceState(null, "", `${parsed.pathname}${parsed.search}`); } catch (_) {}
+    try {
+      const nextUrl = new URL(location.href);
+      if (mappedBrand) nextUrl.searchParams.set("brand", mappedBrand === "allahMalak" ? "amfr" : "continental");
+      if (forceHtmlFromLink) nextUrl.searchParams.set("view", "html");
+      history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
+    } catch (_) {}
 
     applyBrand();
     renderQr();
