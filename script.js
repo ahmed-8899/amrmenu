@@ -141,6 +141,7 @@ const BRAND_MENUS = { continental: CONTINENTAL_MENU_PAGES, allahMalak: AMFR_MENU
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
+const CONTINENTAL_DELETED_STORAGE_KEY = "continental_pdf_deleted_flag";
 const PDF_FLAG_STORAGE_PREFIX = "menu_has_pdf_";
 const PDF_RENDER_SCALE = window.innerWidth < 640 ? 0.72 : 0.80;
 const LOCAL_PDF_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -163,6 +164,18 @@ const uploadedPdfs = {
 const deletedBrands = { allahMalak: false, continental: false };
 const hostedPdfFetchPromises = { allahMalak: null, continental: null };
 
+function getUrlBrandKey() {
+  try {
+    const params = new URLSearchParams(location.search || "");
+    const raw = String(params.get("brand") || "").trim().toLowerCase();
+    if (raw === "amfr" || raw === "allahmalak" || raw === "allah_malak") return "allahMalak";
+    if (raw === "continental") return "continental";
+    return "";
+  } catch (_) {
+    return "";
+  }
+}
+
 function markLinkHtmlBrand(key, enabled = true) {
   if (key === "allahMalak" || key === "continental") {
     linkHtmlBrands[key] = Boolean(enabled);
@@ -170,9 +183,10 @@ function markLinkHtmlBrand(key, enabled = true) {
 }
 
 function isBrandHtmlLockedFromLink(key = brandKey) {
-  const override = getUrlViewOverride();
-  if (override === "pdf") return false;
-  if (override === "html") return true;
+  const override = typeof getUrlViewOverride === "function" ? getUrlViewOverride() : "";
+  const urlBrand = getUrlBrandKey();
+  if (override === "pdf" && (!urlBrand || urlBrand === key)) return false;
+  if (override === "html" && (!urlBrand || urlBrand === key)) return true;
   return Boolean(linkHtmlBrands[key] || (key === brandKey && forceHtmlFromLink));
 }
 
@@ -189,7 +203,23 @@ function isAmfrDeletedPersisted() {
 function setAmfrDeletedPersisted(deleted) {
   try { deleted ? localStorage.setItem(AMFR_DELETED_STORAGE_KEY, "true") : localStorage.removeItem(AMFR_DELETED_STORAGE_KEY); } catch (_) {}
 }
+function isContinentalDeletedPersisted() {
+  try { return localStorage.getItem(CONTINENTAL_DELETED_STORAGE_KEY) === "true"; } catch (_) { return false; }
+}
+function setContinentalDeletedPersisted(deleted) {
+  try { deleted ? localStorage.setItem(CONTINENTAL_DELETED_STORAGE_KEY, "true") : localStorage.removeItem(CONTINENTAL_DELETED_STORAGE_KEY); } catch (_) {}
+}
+function isBrandDeletedPersisted(key) {
+  return key === "continental" ? isContinentalDeletedPersisted() : isAmfrDeletedPersisted();
+}
+function setBrandDeletedPersisted(key, deleted) {
+  if (key === "continental") setContinentalDeletedPersisted(deleted);
+  else setAmfrDeletedPersisted(deleted);
+}
 function isAmfrPdfBlocked() { return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted()); }
+function isBrandPdfBlocked(key) {
+  return Boolean(deletedBrands[key] || isBrandDeletedPersisted(key));
+}
 function getActiveMenuPages(key = brandKey) { return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES; }
 
 function isHtmlRequestedInUrl() {
@@ -198,7 +228,7 @@ function isHtmlRequestedInUrl() {
 
 function isAmfrHtmlLocked() {
   if (brandKey !== "allahMalak") return false;
-  if (getUrlViewOverride() === "pdf") return false;
+  if (typeof getUrlViewOverride === "function" && getUrlViewOverride() === "pdf") return false;
   return isBrandHtmlLockedFromLink("allahMalak");
 }
 
@@ -287,8 +317,7 @@ function clearBrandPdfEntry(key) {
 }
 
 function hasUploadedPdf(key = brandKey) {
-  if (deletedBrands[key]) return false;
-  if (key === "allahMalak" && isAmfrPdfBlocked()) return false;
+  if (isBrandPdfBlocked(key)) return false;
   const cur = uploadedPdfs[key];
   if (!cur || (!cur.file && !cur.bytes)) return false;
   return cur.source === "upload" || cur.source === "db";
@@ -313,10 +342,11 @@ function prewarmPdfDocuments() {
 
 async function loadSavedPdfsFromStorage() {
   deletedBrands.allahMalak = isAmfrDeletedPersisted();
+  deletedBrands.continental = isContinentalDeletedPersisted();
   let activeBrandChanged = false;
 
   for (const key of ["allahMalak", "continental"]) {
-    if (key === "allahMalak" && isAmfrPdfBlocked()) {
+    if (isBrandPdfBlocked(key)) {
       clearBrandPdfEntry(key);
       continue;
     }
@@ -430,14 +460,14 @@ function selectBrand(nextKey) {
   brandKey = nextKey;
   currentPage = 1;
   showAll = false;
-  forceHtmlFromLink = isBrandHtmlLockedFromLink(nextKey);
+  forceHtmlFromLink = Boolean(linkHtmlBrands[nextKey]);
 
   try {
     const nextUrl = new URL(location.href);
     nextUrl.searchParams.set("brand", nextKey === "allahMalak" ? "amfr" : "continental");
     if (forceHtmlFromLink) {
       nextUrl.searchParams.set("view", "html");
-    } else if (nextUrl.searchParams.get("view") === "html") {
+    } else {
       nextUrl.searchParams.delete("view");
     }
     history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
@@ -817,16 +847,15 @@ async function loadUploadedPdf(targetBrand, e) {
   if (!file || !BRANDS[targetBrand]) return;
 
   markLinkHtmlBrand(targetBrand, false);
-  forceHtmlFromLink = false;
+  if (brandKey === targetBrand) forceHtmlFromLink = false;
   outputGen++;
   deletedBrands[targetBrand] = false;
-  if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
-    setAmfrDeletedPersisted(false);
-  }
+  setBrandDeletedPersisted(targetBrand, false);
 
   try {
     const nextUrl = new URL(location.href);
-    nextUrl.searchParams.set("view", "pdf");
+    nextUrl.searchParams.set("brand", targetBrand === "allahMalak" ? "amfr" : "continental");
+    nextUrl.searchParams.delete("view");
     history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
   } catch (_) {}
 
@@ -871,9 +900,7 @@ async function deleteUploadedPdf(targetBrand) {
   if (!BRANDS[targetBrand]) return;
   outputGen++;
   deletedBrands[targetBrand] = true;
-  if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
-    setAmfrDeletedPersisted(true);
-  }
+  setBrandDeletedPersisted(targetBrand, true);
   if (typeof clearBrandPdfEntry === "function") clearBrandPdfEntry(targetBrand);
   try {
     if (typeof deletePdfFromDb === "function") await deletePdfFromDb(targetBrand);
