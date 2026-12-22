@@ -856,6 +856,8 @@ window.deleteUploadedPdf = deleteUploadedPdf;
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
+let isHandlingScan = false;
+
 function normalizeQrBrandKey(raw) {
   const cleaned = String(raw || "").trim().toLowerCase();
   if (cleaned === "amfr" || cleaned === "allahmalak" || cleaned === "allah_malak") return "allahMalak";
@@ -897,14 +899,18 @@ function applyLinkViewOverrideOnLoad() {
 }
 
 function getDefaultHostedUrl() {
-  const base = (location.protocol === "http:" || location.protocol === "https:") ? location.href.split("#")[0].split("?")[0] : LIVE_BASE_URL;
+  const base = (location.protocol === "http:" || location.protocol === "https:")
+    ? location.href.split("#")[0].split("?")[0]
+    : LIVE_BASE_URL;
   if (!base) return "";
   try {
     const u = new URL(base);
     u.searchParams.set("brand", brandKey === "allahMalak" ? "amfr" : "continental");
     u.searchParams.set("view", "html");
     return u.href;
-  } catch (_) { return ""; }
+  } catch (_) {
+    return "";
+  }
 }
 
 function normalizeLink(raw) {
@@ -984,12 +990,24 @@ async function startCam() {
     await video.play(); badge.textContent = "Scanning";
     const det = typeof window.BarcodeDetector === "function" ? new window.BarcodeDetector({ formats: ["qr_code"] }) : null;
     const loop = async () => {
-      if (!stream || stream !== nextStream) return;
-      if (det && video.readyState >= 2) { try { const res = await det.detect(video); if (res?.[0]?.rawValue) return onScanned(res[0].rawValue); } catch (_) {} }
+      if (!stream || stream !== nextStream || isHandlingScan) return;
+      if (det && video.readyState >= 2) {
+        try {
+          const res = await det.detect(video);
+          if (res?.[0]?.rawValue) {
+            await onScanned(res[0].rawValue);
+            return;
+          }
+        } catch (_) {}
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-  } catch (_) { badge.textContent = "Unavailable"; msg.classList.remove("hidden"); msg.textContent = "Camera blocked. Use 'Test Scan'."; }
+  } catch (_) {
+    badge.textContent = "Unavailable";
+    msg.classList.remove("hidden");
+    msg.textContent = "Camera blocked. Use 'Test Scan'.";
+  }
 }
 
 function stopCam() {
@@ -1005,13 +1023,77 @@ async function scanImageFile(e) {
   const f = e?.target?.files?.[0];
   if (!f) return;
   if (typeof window.BarcodeDetector === "function") {
-    try { const bmp = await createImageBitmap(f); const res = await new window.BarcodeDetector({ formats: ["qr_code"] }).detect(bmp); if (res?.[0]?.rawValue) { e.target.value = ""; return onScanned(res[0].rawValue); } } catch (_) {}
+    try {
+      const bmp = await createImageBitmap(f);
+      const res = await new window.BarcodeDetector({ formats: ["qr_code"] }).detect(bmp);
+      if (res?.[0]?.rawValue) {
+        e.target.value = "";
+        await onScanned(res[0].rawValue);
+        return;
+      }
+    } catch (_) {}
   }
   e.target.value = "";
+  await onScanned(getQrPayload());
+}
+
+function simulateScanOpenPdf() {
   onScanned(getQrPayload());
 }
 
-function simulateScanOpenPdf() { onScanned(getQrPayload()); }
+function inspectQrRouting(rawVal) {
+  const raw = String(rawVal ?? "");
+  const cleaned = raw.trim();
+
+  let parsed = null;
+  let parseError = "";
+  if (/^https?:\/\//i.test(cleaned)) {
+    try { parsed = new URL(cleaned); } catch (err) { parseError = err?.message || "Invalid URL"; }
+  }
+
+  let liveParsed = null;
+  let liveBasePath = "";
+  try {
+    liveParsed = new URL(LIVE_BASE_URL);
+    liveBasePath = liveParsed.pathname.endsWith("/") ? liveParsed.pathname : `${liveParsed.pathname}/`;
+  } catch (_) {}
+
+  const sameOrigin = Boolean(parsed && parsed.origin === location.origin);
+  const matchesLiveRepo = Boolean(
+    parsed &&
+    liveParsed &&
+    parsed.origin === liveParsed.origin &&
+    (
+      (parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`) === liveBasePath ||
+      parsed.pathname.startsWith(liveBasePath)
+    )
+  );
+
+  const info = {
+    rawLength: raw.length,
+    cleaned,
+    isHttpUrl: /^https?:\/\//i.test(cleaned),
+    parseError,
+    currentOrigin: location.origin,
+    currentPathname: location.pathname,
+    liveBaseUrl: LIVE_BASE_URL,
+    scannedOrigin: parsed ? parsed.origin : "",
+    scannedPathname: parsed ? parsed.pathname : "",
+    scannedSearch: parsed ? parsed.search : "",
+    sameOrigin,
+    matchesLiveRepo,
+    isHostedMatch: sameOrigin || matchesLiveRepo,
+    brandParam: parsed ? parsed.searchParams.get("brand") : "",
+    viewParam: parsed ? parsed.searchParams.get("view") : ""
+  };
+
+  console.groupCollapsed("[QR Scan Debug]");
+  console.log("Raw payload:", JSON.stringify(raw));
+  console.table(info);
+  console.groupEnd();
+
+  return { raw, cleaned, parsed, info };
+}
 
 function isAmrmenuHostedUrl(parsed) {
   if (!parsed) return false;
@@ -1019,53 +1101,101 @@ function isAmrmenuHostedUrl(parsed) {
   try {
     const live = new URL(LIVE_BASE_URL);
     const liveBase = live.pathname.endsWith("/") ? live.pathname : `${live.pathname}/`;
-    return parsed.origin === live.origin && parsed.pathname.startsWith(liveBase);
+    const targetPath = parsed.pathname.endsWith("/") ? parsed.pathname : `${parsed.pathname}/`;
+    const matchesSubpath = targetPath === liveBase || parsed.pathname.startsWith(liveBase);
+    return parsed.origin === live.origin && matchesSubpath;
   } catch (_) {
     return false;
   }
 }
 
 async function onScanned(val) {
-  stopCam();
-  const cleaned = String(val || "").trim();
-  const lastScanEl = document.getElementById("last-scan");
-  if (lastScanEl) lastScanEl.textContent = "Last scan: " + cleaned;
+  if (isHandlingScan) return;
+  isHandlingScan = true;
 
-  if (/^https?:\/\//i.test(cleaned)) {
-    let parsed = null;
-    try { parsed = new URL(cleaned); } catch (_) {}
+  try {
+    stopCam();
+    const { cleaned, parsed, info } = inspectQrRouting(val);
 
-    const mappedBrand = parsed ? normalizeQrBrandKey(parsed.searchParams.get("brand")) : "";
-    const rawView = parsed ? String(parsed.searchParams.get("view") || "").trim().toLowerCase() : "";
+    const lastScanEl = document.getElementById("last-scan");
+    if (lastScanEl) {
+      lastScanEl.textContent = cleaned
+        ? `Last scan: ${cleaned} [${info.isHostedMatch ? "HOSTED" : "EXTERNAL"}]`
+        : "Last scan: (empty)";
+    }
 
-    if (!isAmrmenuHostedUrl(parsed)) {
-      window.open(cleaned, "_blank", "noopener,noreferrer");
+    if (!cleaned) {
+      toast("QR payload was empty");
       closeQrModal();
+      syncOutputView();
       return;
     }
 
-    if (mappedBrand && BRANDS[mappedBrand] && isBrandAllowed(mappedBrand)) {
-      brandKey = mappedBrand;
+    if (/^https?:\/\//i.test(cleaned)) {
+      if (!parsed) {
+        toast(`Invalid QR URL: ${info.parseError || "parse failed"}`);
+        closeQrModal();
+        showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
+        return;
+      }
+
+      if (!isAmrmenuHostedUrl(parsed)) {
+        console.warn("[QR Scan] External/non-hosted URL; opening new tab:", cleaned);
+        const win = window.open(cleaned, "_blank", "noopener,noreferrer");
+        if (!win) toast("Popup blocked — copy link from Last scan");
+        closeQrModal();
+        return;
+      }
+
+      const mappedBrand = normalizeQrBrandKey(parsed.searchParams.get("brand"));
+      const rawView = String(parsed.searchParams.get("view") || "").trim().toLowerCase();
+
+      if (mappedBrand && BRANDS[mappedBrand] && isBrandAllowed(mappedBrand)) {
+        brandKey = mappedBrand;
+      }
+
+      if (rawView === "pdf") {
+        forceHtmlFromLink = false;
+      } else if (rawView === "html" || rawView === "menu") {
+        forceHtmlFromLink = true;
+      }
+
+      try {
+        const nextUrl = new URL(location.href);
+        if (mappedBrand) {
+          nextUrl.searchParams.set("brand", mappedBrand === "allahMalak" ? "amfr" : "continental");
+        }
+        if (rawView === "pdf") {
+          nextUrl.searchParams.set("view", "pdf");
+        } else if (forceHtmlFromLink) {
+          nextUrl.searchParams.set("view", "html");
+        }
+        history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
+      } catch (err) {
+        console.warn("[QR Scan] history.replaceState failed:", err);
+      }
+
+      currentPage = 1;
+      showAll = false;
+      closeQrModal();
+      applyBrand();
+      renderQr();
+
+      const builtInEl = document.getElementById("builtin-pages");
+      const upBox = document.getElementById("uploaded-pages");
+      if (builtInEl && upBox && builtInEl.classList.contains("hidden") && upBox.classList.contains("hidden")) {
+        showBuiltInHtmlFallback(upBox);
+      }
+
+      toast(forceHtmlFromLink ? "Showing HTML Menu" : "Updated Menu View");
+      return;
     }
 
-    forceAmfrHtmlFromScanOrQuery(parsed?.searchParams.get("brand"), rawView);
-
-    try {
-      const nextUrl = new URL(location.href);
-      if (mappedBrand) nextUrl.searchParams.set("brand", mappedBrand === "allahMalak" ? "amfr" : "continental");
-      if (forceHtmlFromLink) nextUrl.searchParams.set("view", "html");
-      history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
-    } catch (_) {}
-
     closeQrModal();
-    applyBrand();
-    renderQr();
-    toast(forceHtmlFromLink ? "Showing HTML Menu" : "Updated Menu View");
-    return;
+    syncOutputView();
+  } finally {
+    setTimeout(() => { isHandlingScan = false; }, 350);
   }
-
-  syncOutputView();
-  closeQrModal();
 }
 
 /* =======================================================================
