@@ -162,18 +162,27 @@ function setAmfrDeletedPersisted(deleted) {
 function isAmfrPdfBlocked() { return Boolean(deletedBrands.allahMalak || isAmfrDeletedPersisted()); }
 function getActiveMenuPages(key = brandKey) { return BRAND_MENUS[key] || CONTINENTAL_MENU_PAGES; }
 
-function isAmfrHtmlLocked() {
-  if (brandKey !== "allahMalak") return false;
-  if (forceHtmlFromLink || (typeof isHtmlRequestedInUrl === "function" && isHtmlRequestedInUrl())) return true;
+function getUrlViewOverride() {
   try {
     const params = new URLSearchParams(location.search || "");
     const v = String(params.get("view") || "").trim().toLowerCase();
-    const b = String(params.get("brand") || "").trim().toLowerCase();
-    if (v === "pdf") return false;
-    return b === "amfr" || b === "allahmalak" || b === "allah_malak" || v === "html" || v === "menu";
+    if (v === "html" || v === "menu") return "html";
+    if (v === "pdf") return "pdf";
+    return "";
   } catch (_) {
-    return false;
+    return "";
   }
+}
+
+function isHtmlRequestedInUrl() {
+  if (forceHtmlFromLink) return true;
+  return getUrlViewOverride() === "html";
+}
+
+function isAmfrHtmlLocked() {
+  if (brandKey !== "allahMalak") return false;
+  if (getUrlViewOverride() === "pdf") return false;
+  return isHtmlRequestedInUrl();
 }
 
 function hardLockHtmlView() {
@@ -654,8 +663,9 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
 }
 
 function isHtmlForcedNow(targetBrand) {
-  if (forceHtmlFromLink || getUrlViewOverride() === "html") return true;
-  if (targetBrand === "allahMalak" && isAmfrHtmlLocked()) return true;
+  const override = typeof getUrlViewOverride === "function" ? getUrlViewOverride() : "";
+  if (forceHtmlFromLink || override === "html") return true;
+  if (targetBrand === "allahMalak" && typeof isAmfrHtmlLocked === "function" && isAmfrHtmlLocked()) return true;
   return false;
 }
 
