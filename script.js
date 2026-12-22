@@ -1,3 +1,19 @@
+/* =======================================================================
+   GLOBAL URL VIEW OVERRIDE GUARD (MUST BE FIRST)
+   ======================================================================= */
+function getUrlViewOverride() {
+  try {
+    const params = new URLSearchParams(location.search || "");
+    const v = String(params.get("view") || "").trim().toLowerCase();
+    if (v === "html" || v === "menu") return "html";
+    if (v === "pdf") return "pdf";
+    return "";
+  } catch (_) {
+    return "";
+  }
+}
+window.getUrlViewOverride = getUrlViewOverride;
+
 function syncPdfUploadInputs(allowed) {
   document.querySelectorAll('input[type="file"][accept*="pdf"]').forEach((input) => {
     input.disabled = !allowed;
@@ -397,6 +413,7 @@ function selectBrand(nextKey) {
   if (nextKey === "continental" && !isButtonAllowed("allowBrandContinentalButton")) return;
   if (!BRANDS[nextKey]) return;
   brandKey = nextKey;
+  if (getUrlViewOverride() !== "html") forceHtmlFromLink = false;
   currentPage = 1;
   showAll = false;
   applyBrand();
@@ -404,21 +421,9 @@ function selectBrand(nextKey) {
   toast(`Switched to ${BRANDS[brandKey].short} Menu`);
 }
 
-function isHtmlRequestedInUrl() {
-  try {
-    const params = new URLSearchParams(location.search || "");
-    const v = String(params.get("view") || "").trim().toLowerCase();
-    const brand = String(params.get("brand") || "").trim().toLowerCase();
-    if (v === "pdf") return false;
-    return v === "html" || v === "menu" || brand === "amfr" || brand === "allahmalak" || brand === "allah_malak";
-  } catch (_) {
-    return false;
-  }
-}
-
 function shouldShowPdfOutput(key = brandKey) {
   if (key === "allahMalak" && isAmfrHtmlLocked()) return false;
-  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
+  if (forceHtmlFromLink || getUrlViewOverride() === "html") return false;
   const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
   if (mode === "html") return false;
   return hasUploadedPdf(key);
@@ -790,6 +795,12 @@ async function loadUploadedPdf(targetBrand, e) {
     setAmfrDeletedPersisted(false);
   }
 
+  try {
+    const nextUrl = new URL(location.href);
+    nextUrl.searchParams.set("view", "pdf");
+    history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
+  } catch (_) {}
+
   let bytes = null;
   try {
     const buf = await file.arrayBuffer();
@@ -866,12 +877,7 @@ function normalizeQrBrandKey(raw) {
 }
 
 function getRequestedViewMode() {
-  try {
-    const v = String(new URLSearchParams(location.search || "").get("view") || "").trim().toLowerCase();
-    if (v === "html" || v === "menu") return "html";
-    if (v === "pdf") return "pdf";
-  } catch (_) {}
-  return "";
+  return getUrlViewOverride();
 }
 
 function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
@@ -1158,6 +1164,8 @@ async function onScanned(val) {
         forceHtmlFromLink = false;
       } else if (rawView === "html" || rawView === "menu") {
         forceHtmlFromLink = true;
+      } else {
+        forceHtmlFromLink = false;
       }
 
       try {
@@ -1169,6 +1177,8 @@ async function onScanned(val) {
           nextUrl.searchParams.set("view", "pdf");
         } else if (forceHtmlFromLink) {
           nextUrl.searchParams.set("view", "html");
+        } else {
+          nextUrl.searchParams.delete("view");
         }
         history.replaceState(null, "", `${nextUrl.pathname}${nextUrl.search}`);
       } catch (err) {
@@ -1180,6 +1190,7 @@ async function onScanned(val) {
       closeQrModal();
       applyBrand();
       renderQr();
+      ensureMenuStageVisible("onScanned");
 
       const builtInEl = document.getElementById("builtin-pages");
       const upBox = document.getElementById("uploaded-pages");
