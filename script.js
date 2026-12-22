@@ -121,7 +121,7 @@ const AMFR_MENU_PAGES = [
 const BRAND_MENUS = { continental: CONTINENTAL_MENU_PAGES, allahMalak: AMFR_MENU_PAGES };
 
 /* =======================================================================
-   4E. PDF STORAGE & HOSTED PDF FETCHING
+   4E. PDF STORAGE (UPLOADED / INDEXEDDB ONLY)
    ======================================================================= */
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
@@ -217,7 +217,7 @@ function setBrandPdfEntry(key, blob, bytes, name, source = "upload") {
     pdfDoc: null, page: 1, totalPages: 0, renderSeq: 0, source,
     pageCache: new Map(), docPromise: null, pageRenderPromises: new Map(), _backgroundPreRenderStarted: false
   };
-  if (source !== "hosted") setSyncPdfFlag(key, true);
+  setSyncPdfFlag(key, true);
 }
 
 function clearBrandPdfEntry(key) {
@@ -232,46 +232,19 @@ function clearBrandPdfEntry(key) {
 }
 
 function hasUploadedPdf(key = brandKey) {
-  if (typeof deletedBrands !== "undefined" && deletedBrands[key]) return false;
-  if (key === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) return false;
-  const cur = typeof uploadedPdfs !== "undefined" ? uploadedPdfs[key] : null;
-  if (!cur || (!cur.file && !cur.bytes)) return false;
-  if (key === "allahMalak" && cur.source === "hosted") return false;
-  return true;
-}
-
-function canHaveHostedPdf(key = brandKey) {
-  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
-  if (String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() !== "pdf") return false;
   if (deletedBrands[key]) return false;
-  if (key === "allahMalak") return false;
-  return Boolean(HOSTED_PDF_URLS && String(HOSTED_PDF_URLS[key] || "").trim());
+  if (key === "allahMalak" && isAmfrPdfBlocked()) return false;
+  const cur = uploadedPdfs[key];
+  if (!cur || (!cur.file && !cur.bytes)) return false;
+  return cur.source === "upload" || cur.source === "db";
 }
 
-async function tryFetchHostedPdf(key = brandKey) {
-  if (!canHaveHostedPdf(key)) return false;
-  if (hostedPdfFetchPromises[key]) return hostedPdfFetchPromises[key];
-  hostedPdfFetchPromises[key] = (async () => {
-    try {
-      const relUrl = String(HOSTED_PDF_URLS[key] || "").trim();
-      const base = (location.protocol === "http:" || location.protocol === "https:") ? location.href : LIVE_BASE_URL;
-      const resolvedUrl = base ? new URL(relUrl, base).href : relUrl;
-      const sep = resolvedUrl.includes("?") ? "&" : "?";
-      const res = await fetch(`${resolvedUrl}${sep}v=20261222-9`, { cache: "default" });
-      if (!res.ok) return false;
-      const buf = await res.arrayBuffer();
-      if (!buf || buf.byteLength < 5) return false;
-      if (new TextDecoder("ascii").decode(buf.slice(0, 5)) !== "%PDF-") return false;
-      const bytes = new Uint8Array(buf);
-      setBrandPdfEntry(key, new Blob([bytes], { type: "application/pdf" }), bytes, relUrl.split("/").pop() || `${key}-menu.pdf`, "hosted");
-      return true;
-    } catch (_) {
-      return false;
-    } finally {
-      hostedPdfFetchPromises[key] = null;
-    }
-  })();
-  return hostedPdfFetchPromises[key];
+function canHaveHostedPdf() {
+  return false;
+}
+
+async function tryFetchHostedPdf() {
+  return false;
 }
 
 function prewarmPdfDocuments() {
@@ -290,6 +263,7 @@ function prewarmPdfDocuments() {
 async function loadSavedPdfsFromStorage() {
   deletedBrands.allahMalak = isAmfrDeletedPersisted();
   let activeBrandChanged = false;
+
   for (const key of ["allahMalak", "continental"]) {
     if (key === "allahMalak" && isAmfrPdfBlocked()) {
       clearBrandPdfEntry(key);
@@ -305,14 +279,12 @@ async function loadSavedPdfsFromStorage() {
         if (key === brandKey) activeBrandChanged = true;
       }
     } catch (_) {}
+
     if (!loadedFromDb) {
       clearBrandPdfEntry(key);
-      if (key !== "allahMalak" && canHaveHostedPdf(key)) {
-        const loadedHosted = await tryFetchHostedPdf(key);
-        if (loadedHosted && key === brandKey) activeBrandChanged = true;
-      }
     }
   }
+
   if (activeBrandChanged) { applyBrand(); renderQr(); }
   syncOutputView();
   prewarmPdfDocuments();
@@ -413,27 +385,16 @@ function isHtmlRequestedInUrl() {
   }
 }
 
-function hasUploadedPdf(key = brandKey) {
-  if (typeof deletedBrands !== "undefined" && deletedBrands[key]) return false;
-  if (key === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) return false;
-  const cur = typeof uploadedPdfs !== "undefined" ? uploadedPdfs[key] : null;
-  return Boolean(cur && (cur.file || cur.bytes) && cur.source !== "hosted");
-}
-
 function hasPdf(key = brandKey) {
   return hasUploadedPdf(key);
 }
 
-function hasPendingSyncPdf(key = brandKey) {
-  if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html" || deletedBrands[key]) return false;
-  if (key === "allahMalak" && typeof isAmfrPdfBlocked === "function" && isAmfrPdfBlocked()) return false;
-  return !hasUploadedPdf(key) && getSyncPdfFlag(key);
+function hasPendingSyncPdf() {
+  return false;
 }
 
-function isPdfCheckPending(key = brandKey) {
-  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
-  if (hasUploadedPdf(key)) return false;
-  return hasPendingSyncPdf(key) || (canHaveHostedPdf(key) && Boolean(hostedPdfFetchPromises[key]));
+function isPdfCheckPending() {
+  return false;
 }
 
 function shouldShowPdfOutput(key = brandKey) {
@@ -441,7 +402,6 @@ function shouldShowPdfOutput(key = brandKey) {
   if (String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") return false;
   return hasUploadedPdf(key);
 }
-
 
 function applyBrand() {
   const isAmfr = brandKey === "allahMalak";
@@ -456,7 +416,7 @@ function applyBrand() {
   if (btnAmfr) btnAmfr.className = isAmfr ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-[#062111] cursor-pointer" : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
   if (btnCont) btnCont.className = !isAmfr ? "px-3 py-1 rounded-lg text-xs font-extrabold bg-white text-[#2A0808] cursor-pointer" : "px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer";
 
-  if (!shouldShowPdfOutput(brandKey) && !isPdfCheckPending(brandKey)) renderBuiltInPages();
+  if (!shouldShowPdfOutput(brandKey)) renderBuiltInPages();
   syncOutputView();
   applyBackendFeatureFlags();
 }
@@ -571,11 +531,9 @@ function toggleShowAll() {
   if (shouldShowPdfOutput(brandKey)) renderPdfToStage(brandKey, uploadedPdfs[brandKey]);
 }
 
-/* =======================================================================
-   4H. PDF RENDERING & UPLOAD / DELETE
-   ======================================================================= */
-const HOSTED_PDF_TIMEOUT_MS = 3500;
-
+// * =======================================================================
+//    4H. PDF RENDERING & UPLOAD / DELETE
+//    ======================================================================= */
 function bindMidPageArrows() {
   const prevArrow = document.getElementById("btn-mid-prev"), nextArrow = document.getElementById("btn-mid-next");
   if (prevArrow && !prevArrow.dataset.bound) { prevArrow.dataset.bound = "1"; prevArrow.addEventListener("click", (e) => { e.preventDefault(); changePage(-1); }); }
@@ -687,17 +645,6 @@ async function renderPdfToStage(targetBrand, pdfData) {
   } catch (_) {}
 }
 
-function fetchHostedPdfWithTimeout(brand, timeoutMs = HOSTED_PDF_TIMEOUT_MS) {
-  if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html" || brand === "allahMalak") {
-    return Promise.resolve(false);
-  }
-  return new Promise((resolve) => {
-    let done = false;
-    const timer = setTimeout(() => { if (!done) { done = true; resolve(false); } }, timeoutMs);
-    tryFetchHostedPdf(brand).then((ok) => { if (!done) { done = true; clearTimeout(timer); resolve(Boolean(ok)); } }).catch(() => { if (!done) { done = true; clearTimeout(timer); resolve(false); } });
-  });
-}
-
 function showBuiltInHtmlFallback(upBox) {
   renderBuiltInPages();
   if (upBox) { upBox.classList.add("hidden"); upBox.innerHTML = ""; }
@@ -707,13 +654,9 @@ function showBuiltInHtmlFallback(upBox) {
 }
 
 function syncOutputView() {
-  const builtInEl = document.getElementById("builtin-pages"), upBox = document.getElementById("uploaded-pages");
+  const builtInEl = document.getElementById("builtin-pages");
+  const upBox = document.getElementById("uploaded-pages");
   if (!builtInEl || !upBox) return;
-
-  if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") {
-    showBuiltInHtmlFallback(upBox);
-    return;
-  }
 
   const activeBrand = brandKey;
   const cur = uploadedPdfs[activeBrand];
@@ -723,26 +666,6 @@ function syncOutputView() {
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     renderPdfToStage(activeBrand, cur);
-  } else if (activeBrand !== "allahMalak" && (canHaveHostedPdf(activeBrand) || isPdfCheckPending(activeBrand))) {
-    renderBuiltInPages();
-    builtInEl.classList.remove("hidden");
-    upBox.classList.add("hidden");
-    updatePageVisibility();
-    fetchHostedPdfWithTimeout(activeBrand).then((ok) => {
-      if (brandKey !== activeBrand) return;
-      if (forceHtmlFromLink || isHtmlRequestedInUrl() || String(OUTPUT_DISPLAY_MODE || "pdf").toLowerCase() === "html") {
-        showBuiltInHtmlFallback(upBox);
-        return;
-      }
-      const latest = uploadedPdfs[activeBrand];
-      if (ok && hasUploadedPdf(activeBrand) && latest && latest.file) {
-        builtInEl.classList.add("hidden");
-        upBox.classList.remove("hidden");
-        renderPdfToStage(activeBrand, latest);
-      } else {
-        showBuiltInHtmlFallback(upBox);
-      }
-    });
   } else {
     showBuiltInHtmlFallback(upBox);
   }
@@ -809,7 +732,6 @@ async function deleteUploadedPdf(targetBrand) {
 
 window.loadUploadedPdf = loadUploadedPdf;
 window.deleteUploadedPdf = deleteUploadedPdf;
-
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
