@@ -235,7 +235,9 @@ function isAmfrHtmlLocked() {
 function hardLockHtmlView() {
   outputGen++;
   forceHtmlFromLink = true;
-  markLinkHtmlBrand(brandKey, true);
+  if (brandKey === "allahMalak") {
+    markLinkHtmlBrand("allahMalak", true);
+  }
   const upBox = document.getElementById("uploaded-pages");
   const builtInEl = document.getElementById("builtin-pages");
   if (upBox) {
@@ -343,6 +345,7 @@ function prewarmPdfDocuments() {
 async function loadSavedPdfsFromStorage() {
   deletedBrands.allahMalak = isAmfrDeletedPersisted();
   deletedBrands.continental = isContinentalDeletedPersisted();
+  linkHtmlBrands.continental = false;
   let activeBrandChanged = false;
 
   for (const key of ["allahMalak", "continental"]) {
@@ -460,6 +463,10 @@ function selectBrand(nextKey) {
   brandKey = nextKey;
   currentPage = 1;
   showAll = false;
+
+  if (nextKey === "continental") {
+    linkHtmlBrands.continental = false;
+  }
   forceHtmlFromLink = Boolean(linkHtmlBrands[nextKey]);
 
   try {
@@ -948,6 +955,7 @@ function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
     const target = mappedBrand || "allahMalak";
     if (BRANDS[target] && isBrandAllowed(target)) {
       markLinkHtmlBrand(target, true);
+      if (target === "continental") linkHtmlBrands.allahMalak = false;
       brandKey = target;
     }
     forceHtmlFromLink = true;
@@ -1219,13 +1227,14 @@ async function onScanned(val) {
         brandKey = mappedBrand;
       }
 
-      const targetForHtml = mappedBrand || brandKey;
+      const targetForHtml = mappedBrand || "allahMalak";
       if (rawView === "pdf") {
         markLinkHtmlBrand(targetForHtml, false);
         forceHtmlFromLink = false;
       } else if (rawView === "html" || rawView === "menu") {
         markLinkHtmlBrand(targetForHtml, true);
-        forceHtmlFromLink = true;
+        if (targetForHtml === "continental") linkHtmlBrands.allahMalak = false;
+        forceHtmlFromLink = Boolean(linkHtmlBrands[brandKey]);
       } else {
         forceHtmlFromLink = isBrandHtmlLockedFromLink(brandKey);
       }
