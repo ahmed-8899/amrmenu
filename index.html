@@ -3,254 +3,134 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Menu App</title>
+  <title>ALLAH MALAK FAMILY RESTAURANT — Menu App</title>
+  <link rel="icon" href="data:," />
 
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- PDF.js (v3.11.174) & QRCode generator -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode/1.5.3/qrcode.min.js" defer></script>
-
-  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Montserrat:wght@700;800;900&family=Noto+Nastaliq+Urdu:wght@600;700&display=swap" rel="stylesheet" />
-
-  <!-- Unified Application Script (Cache-Busted) -->
-  <script src="script.js?v=20261223-fix1" defer></script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@600;700;800;900&family=Noto+Nastaliq+Urdu:wght@700&display=swap" rel="stylesheet" />
+  <script src="qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="stylesheet" href="Style.css" />
   <style>
-    :root {
-      --primary: #5b0e0e;
-      --accent: #c4a647;
-      --surface-bg: #f6f2ea;
-    }
-
-    body.allah-malak {
-      --primary: #062111;
-      --accent: #e7c948;
-      --surface-bg: #eff5f1;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: var(--surface-bg);
-      color: #18181b;
-    }
-
-    /* Keep stage visible even before JS sets .ui-ready */
-    #menu-stage {
-      display: block;
-      visibility: visible;
-      opacity: 1;
-    }
-
-    .font-montserrat { font-family: "Montserrat", sans-serif; }
-    .font-cinzel { font-family: "Cinzel", serif; }
-    .font-cormorant { font-family: "Cormorant Garamond", serif; }
-    .font-urdu { font-family: "Noto Nastaliq Urdu", serif; }
-
-    .pdf-page {
-      background: #ffffff;
-      border: 1px solid rgba(0, 0, 0, 0.12);
-      border-radius: 16px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
-      overflow: hidden;
-    }
-
-    .menu-box {
-      background: #faf8f4;
-      border: 1px solid rgba(0, 0, 0, 0.08);
-      border-radius: 12px;
-    }
-
-    .pdf-sheet-frame {
-      background: #ffffff;
-      border: 1px solid rgba(0, 0, 0, 0.12);
-      border-radius: 16px;
-      padding: 12px;
-      margin: 0 auto 16px;
-      max-width: 900px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.08);
-    }
-
-    .pdf-sheet-label {
-      text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      color: #3f3f46;
-      margin-bottom: 8px;
-    }
-
-    .amfr-lh-sheet {
-      background: #fbf8ef;
-      border: 2px solid #c4a647;
-      padding: 18px;
-    }
-    .amfr-lh-top-band {
-      background: #062111;
-      color: #f9e79f;
-      border-radius: 12px;
-      padding: 14px 16px;
-      text-align: center;
-    }
-    .amfr-lh-top-band--compact { padding: 10px 14px; }
-    .amfr-lh-emblem-svg { height: 34px; margin: 0 auto 4px; display: block; }
-    .amfr-lh-top-title { font-family: "Montserrat", sans-serif; font-weight: 900; font-size: 20px; letter-spacing: 0.06em; }
-    .amfr-lh-top-sub { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #e7c948; }
-    .amfr-lh-divider-svg { width: 100%; max-width: 540px; height: 22px; margin: 6px auto 0; display: block; }
-    .amfr-lh-cover-center { padding: 48px 16px; text-align: center; }
-    .amfr-lh-menu-content { display: grid; gap: 12px; margin-top: 10px; }
-    .amfr-lh-bottom-block { margin-top: 16px; text-align: center; border-top: 1px solid rgba(196, 166, 71, 0.5); padding-top: 12px; }
-    .amfr-lh-bottom-title { font-family: "Montserrat", sans-serif; font-weight: 800; font-size: 14px; color: #062111; }
-    .amfr-lh-bottom-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #7c651c; }
+    #app-root, #pdf-stage, #builtin-pages { visibility: visible; opacity: 1; }
   </style>
 </head>
 <body>
-  <!-- Header & Controls -->
-  <header class="sticky top-0 z-30 text-white shadow-md" style="background: var(--primary);">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <div id="hdr-name" class="font-montserrat font-black text-base sm:text-lg tracking-wide">ALLAH MALAK</div>
-        <div id="hdr-urdu" class="text-[11px] font-bold tracking-widest text-amber-300">FAMILY RESTAURANT</div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- Brand Switcher -->
-        <div id="brand-switcher-group" class="flex items-center gap-1 bg-black/25 p-1 rounded-xl">
-          <button id="btn-amfr" type="button" onclick="selectBrand('allahMalak')" class="px-3 py-1 rounded-lg text-xs font-extrabold bg-amber-400 text-[#062111] cursor-pointer">
-            AMFR
-          </button>
-          <button id="btn-continental" type="button" onclick="selectBrand('continental')" class="px-3 py-1 rounded-lg text-xs font-bold text-white/85 hover:text-white cursor-pointer">
-            Continental
-          </button>
+  <div id="app-root">
+    <header class="no-print brand-bar sticky top-0 z-30 shadow-md">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="hdr-name" class="font-montserrat font-extrabold text-sm sm:text-base truncate">ALLAH MALAK</span>
+          <span id="hdr-urdu" class="font-urdu text-sm font-bold text-amber-300">FAMILY RESTAURANT</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/20 font-semibold">Menu</span>
         </div>
 
-        <!-- QR Modal Trigger -->
-        <button id="btn-qr-scan" type="button" onclick="openQrModal()" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 hover:bg-white/25 cursor-pointer">
-          QR / Scan
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="brand-switcher-group" class="inline-flex rounded-xl bg-black/25 p-0.5 border border-white/20">
+            <button type="button" id="btn-amfr" onclick="selectBrand('allahMalak')" class="px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer">AMFR</button>
+            <button type="button" id="btn-continental" onclick="selectBrand('continental')" class="px-3 py-1 rounded-lg text-xs font-extrabold cursor-pointer">Continental</button>
+          </div>
+          <button type="button" id="btn-qr-scan" onclick="openQrModal()" class="px-3 py-1.5 rounded-xl bg-white text-[#2A0808] hover:bg-amber-50 text-xs font-extrabold cursor-pointer">
+            QR Code &amp; Scan
+          </button>
+        </div>
+      </div>
+    </header>
 
-        <!-- PDF Upload / Delete Controls -->
-        <div id="pdf-action-buttons" class="flex flex-wrap items-center gap-1.5">
-          <label id="label-upload-amfr" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-amber-400/90 text-[#062111] cursor-pointer">
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
+      <div id="controls-bar" class="no-print bg-white/85 rounded-2xl p-3 border border-black/10 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+        <div id="pagination-controls" class="flex items-center gap-2 flex-wrap">
+          <button type="button" id="btn-prev-page" onclick="changePage(-1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">‹ Prev</button>
+          <span id="page-text" class="px-2 text-xs font-extrabold tabular-nums">Page 1 / 8</span>
+          <button type="button" id="btn-next-page" onclick="changePage(1)" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-extrabold cursor-pointer">Next ›</button>
+          <button type="button" id="btn-view-all" onclick="toggleShowAll()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">Show All Pages</button>
+        </div>
+
+        <div id="pdf-action-buttons" class="hidden flex items-center gap-2 flex-wrap">
+          <label id="label-upload-amfr" class="hidden px-3 py-1.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold cursor-pointer">
             Upload AMFR PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('allahMalak', event)" />
           </label>
-          <label id="label-upload-continental" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-white text-[#2A0808] cursor-pointer">
+          <label id="label-upload-continental" class="hidden px-3 py-1.5 rounded-xl brand-btn text-xs font-bold cursor-pointer">
             Upload Continental PDF
             <input type="file" accept="application/pdf,.pdf" class="hidden" onchange="loadUploadedPdf('continental', event)" />
           </label>
-          <button id="btn-delete-amfr" type="button" onclick="deleteUploadedPdf('allahMalak')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-red-600/90 hover:bg-red-600 cursor-pointer">
-            Del AMFR
-          </button>
-          <button id="btn-delete-continental" type="button" onclick="deleteUploadedPdf('continental')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-red-600/90 hover:bg-red-600 cursor-pointer">
-            Del Cont.
-          </button>
+          <button type="button" id="btn-delete-amfr" onclick="deleteUploadedPdf('allahMalak')" class="hidden px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">Delete AMFR PDF</button>
+          <button type="button" id="btn-delete-continental" onclick="deleteUploadedPdf('continental')" class="hidden px-3 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold cursor-pointer">Delete Continental PDF</button>
         </div>
       </div>
-    </div>
 
-    <!-- Pagination Bar -->
-    <div class="border-t border-white/15 bg-black/15">
-      <div class="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex items-center gap-2">
-          <button id="btn-prev-page" type="button" onclick="changePage(-1)" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 cursor-pointer">
-            Prev
-          </button>
-          <span id="page-text" class="font-bold tabular-nums">Page 1 / 8</span>
-          <button id="btn-next-page" type="button" onclick="changePage(1)" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-40 cursor-pointer">
-            Next
-          </button>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <span id="last-scan" class="text-[11px] text-white/80 truncate max-w-[260px]">Last scan: none</span>
-          <button id="btn-view-all" type="button" onclick="toggleShowAll()" class="px-3 py-1 rounded-lg bg-amber-400 text-zinc-950 font-extrabold cursor-pointer">
-            Show All Pages
-          </button>
-        </div>
+      <div id="pdf-stage" class="flex flex-col items-center justify-center gap-6 w-full">
+        <button type="button" id="btn-mid-prev" aria-label="Previous Menu Page" title="Previous Page" class="no-print menu-side-arrow arrow-left">‹</button>
+        <div id="builtin-pages" class="w-full flex flex-col items-center gap-6"></div>
+        <div id="uploaded-pages" class="hidden w-full flex flex-col items-center justify-center gap-5"></div>
+        <button type="button" id="btn-mid-next" aria-label="Next Menu Page" title="Next Page" class="no-print menu-side-arrow arrow-right">›</button>
       </div>
-    </div>
-  </header>
+    </main>
 
-  <!-- Main Menu Stage -->
-  <main id="menu-stage" class="relative max-w-5xl mx-auto px-4 py-6">
-    <!-- Quick Floating Mid-Page Arrows -->
-    <button id="btn-mid-prev" type="button" aria-label="Previous Page" class="hidden fixed left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/65 text-white font-bold shadow-lg hover:bg-black/85 cursor-pointer">
-      ‹
-    </button>
-    <button id="btn-mid-next" type="button" aria-label="Next Page" class="hidden fixed right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/65 text-white font-bold shadow-lg hover:bg-black/85 cursor-pointer">
-      ›
-    </button>
-
-    <!-- PDF Stage -->
-    <section id="uploaded-pages" class="hidden space-y-4"></section>
-
-    <!-- Built-In HTML Menu Stage -->
-    <section id="builtin-pages" class="space-y-6"></section>
-  </main>
-
-  <!-- QR Generator & Scanner Modal -->
-  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-black/65 items-center justify-center p-4">
-    <div class="bg-white text-zinc-900 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between border-b pb-2.5">
-        <div>
-          <h2 class="font-montserrat font-extrabold text-base">QR Code &amp; Scanner</h2>
-          <div id="qr-label" class="text-xs text-zinc-500"></div>
-        </div>
-        <button type="button" onclick="closeQrModal()" class="px-2.5 py-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-xs font-bold cursor-pointer">
-          Close
-        </button>
-      </div>
-
-      <div class="grid sm:grid-cols-2 gap-4 items-start">
-        <div class="flex flex-col items-center gap-2 border rounded-xl p-3 bg-zinc-50">
-          <canvas id="qr-canvas" width="240" height="240" class="rounded-lg border bg-white"></canvas>
-          <button type="button" onclick="downloadQrPng()" class="w-full py-1.5 rounded-lg bg-zinc-900 text-white text-xs font-bold cursor-pointer">
-            Download QR PNG
-          </button>
+    <div id="qr-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/65 p-4">
+      <div class="bg-white text-[#2A0808] rounded-3xl max-w-xl w-full p-5 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b border-black/10 pb-2.5">
+          <div>
+            <h2 class="font-montserrat font-extrabold text-base">QR Code &amp; Scan</h2>
+            <p class="text-[11px] opacity-75">Scan to open Menu (HTML by default, or PDF if uploaded)</p>
+          </div>
+          <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 font-bold cursor-pointer">✕</button>
         </div>
 
-        <div class="space-y-2.5 text-xs">
-          <label class="block font-bold">
-            Custom QR URL
-            <input id="qr-url-input" type="text" oninput="onQrUrlInput(this.value)" placeholder="https://ahmed-8899.github.io/amrmenu/?brand=amfr&view=html" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border" />
-          </label>
-          <label class="block font-bold">
-            Active Payload
-            <input id="qr-payload-box" type="text" readonly class="mt-1 w-full px-2.5 py-1.5 rounded-lg border bg-zinc-100 text-zinc-700" />
-          </label>
-          <div id="qr-type-note" class="text-[11px] text-zinc-500"></div>
-          <div class="flex flex-wrap gap-1.5 pt-1">
-            <button type="button" onclick="startCam()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white font-bold cursor-pointer">Start Cam</button>
-            <button type="button" onclick="stopCam()" class="px-2.5 py-1.5 rounded-lg bg-zinc-200 font-bold cursor-pointer">Stop</button>
-            <button type="button" onclick="simulateScanOpenPdf()" class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-zinc-950 font-extrabold cursor-pointer">Test Scan</button>
-            <label class="px-2.5 py-1.5 rounded-lg bg-zinc-900 text-white font-bold cursor-pointer">
-              Scan Image
-              <input type="file" accept="image/*" class="hidden" onchange="scanImageFile(event)" />
-            </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+          <div class="rounded-2xl border border-black/15 p-3.5 bg-stone-50 flex flex-col items-center text-center space-y-2.5">
+            <div id="qr-label" class="font-montserrat font-extrabold text-xs">ALLAH MALAK FAMILY RESTAURANT</div>
+            <canvas id="qr-canvas" width="240" height="240" class="rounded-xl border border-black/10 bg-white w-48 h-48"></canvas>
+
+            <div class="w-full text-left space-y-1">
+              <label class="block text-[10px] font-bold uppercase opacity-70">Public Menu URL (optional)</label>
+              <input id="qr-url-input" type="url" oninput="onQrUrlInput(this.value)" placeholder="https://ahmed-8899.github.io/amrmenu/?brand=amfr&view=html" class="w-full px-2.5 py-1.5 rounded-xl text-xs bg-white border border-black/15" />
+            </div>
+
+            <div class="w-full text-left space-y-1">
+              <label class="block text-[10px] font-bold uppercase opacity-70">QR Content</label>
+              <input id="qr-payload-box" type="text" readonly class="w-full px-2.5 py-1.5 rounded-xl text-[11px] bg-white border border-black/10 font-mono" />
+              <p id="qr-type-note" class="text-[10px] opacity-75 leading-snug"></p>
+            </div>
+
+            <div class="w-full flex gap-2">
+              <button type="button" onclick="downloadQrPng()" class="flex-1 py-2 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">Save PNG</button>
+              <button type="button" onclick="simulateScanOpenPdf()" class="flex-1 py-2 rounded-xl brand-btn text-xs font-extrabold cursor-pointer">Test Scan</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-black/15 p-3.5 bg-stone-50 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase">Scanner</span>
+              <span id="cam-status" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/10">Ready</span>
+            </div>
+            <div class="rounded-xl bg-black text-white aspect-video flex items-center justify-center overflow-hidden">
+              <video id="cam-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+              <p id="cam-msg" class="text-[11px] text-white/80 p-3 text-center">Start camera, pick a QR image, or click "Test Scan".</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="startCam()" class="px-3 py-1.5 rounded-xl brand-btn text-xs font-bold cursor-pointer">Start Camera</button>
+              <button type="button" onclick="stopCam()" class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">Stop</button>
+              <label class="px-3 py-1.5 rounded-xl bg-black/10 hover:bg-black/20 text-xs font-bold cursor-pointer">
+                Scan Image
+                <input type="file" accept="image/*" class="hidden" onchange="scanImageFile(event)" />
+              </label>
+            </div>
+            <button type="button" onclick="simulateScanOpenPdf()" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">Simulate Scan &amp; Show Menu</button>
+            <div id="last-scan" class="p-2 rounded-xl bg-white border border-black/10 text-[11px] break-all">Last scan: None</div>
           </div>
         </div>
       </div>
+    </div>
 
-      <div class="border rounded-xl p-3 bg-zinc-950 text-white space-y-2">
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-bold">Camera Feed</span>
-          <span id="cam-status" class="px-2 py-0.5 rounded bg-white/15">Ready</span>
-        </div>
-        <video id="cam-video" playsinline muted class="hidden w-full max-h-56 rounded-lg bg-black"></video>
-        <div id="cam-msg" class="text-xs text-zinc-300">Camera idle.</div>
-      </div>
+    <div id="toast" class="no-print fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 px-4 py-2 rounded-xl bg-[#1E0707] text-white text-xs font-semibold shadow-lg">
+      <span id="toast-text">Done</span>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-bold shadow-lg opacity-0 transition-opacity pointer-events-none">
-    <span id="toast-text"></span>
-  </div>
+  <script src="script.js?v=20261223-fix1" defer></script>
 </body>
 </html>
