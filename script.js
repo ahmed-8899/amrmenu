@@ -134,6 +134,7 @@ let currentPage = 1;
 let showAll = false;
 let customUrl = "";
 let forceHtmlFromLink = false;
+let outputGen = 0;
 let stream = null;
 let raf = null;
 
@@ -173,6 +174,20 @@ function isAmfrHtmlLocked() {
   } catch (_) {
     return false;
   }
+}
+
+function hardLockHtmlView() {
+  outputGen++;
+  forceHtmlFromLink = true;
+  const upBox = document.getElementById("uploaded-pages");
+  const builtInEl = document.getElementById("builtin-pages");
+  if (upBox) {
+    upBox.classList.add("hidden");
+    upBox.innerHTML = "";
+  }
+  renderBuiltInPages();
+  if (builtInEl) builtInEl.classList.remove("hidden");
+  updatePageVisibility();
 }
 
 function openPdfDb() {
@@ -295,8 +310,7 @@ async function loadSavedPdfsFromStorage() {
   }
 
   if (isAmfrHtmlLocked()) {
-    forceHtmlFromLink = true;
-    showBuiltInHtmlFallback(document.getElementById("uploaded-pages"));
+    hardLockHtmlView();
     renderQr();
     return;
   }
@@ -569,6 +583,7 @@ function renderBuiltInPages() {
   updatePageVisibility();
 }
 
+
 /* =======================================================================
    4H. PDF RENDERING & UPLOAD / DELETE
    ======================================================================= */
@@ -644,7 +659,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
   if (!upBox || !pdfData || !pdfData.file) return;
 
   if (targetBrand === "allahMalak" && isAmfrHtmlLocked()) {
-    showBuiltInHtmlFallback(upBox);
+    hardLockHtmlView();
     return;
   }
 
@@ -654,6 +669,8 @@ async function renderPdfToStage(targetBrand, pdfData) {
     return;
   }
 
+  outputGen++;
+  const myGen = outputGen;
   pdfData.renderSeq = (Number(pdfData.renderSeq) || 0) + 1;
   const mySeq = pdfData.renderSeq;
   const requestedPage = Math.max(1, Number(pdfData.page) || 1);
@@ -670,6 +687,10 @@ async function renderPdfToStage(targetBrand, pdfData) {
 
   try {
     const pdf = await ensurePdfDocument(pdfData);
+    if (myGen !== outputGen || (targetBrand === "allahMalak" && isAmfrHtmlLocked())) {
+      hardLockHtmlView();
+      return;
+    }
     if (!pdf || !pdf.numPages) {
       throw new Error("PDF document could not be parsed.");
     }
@@ -686,6 +707,10 @@ async function renderPdfToStage(targetBrand, pdfData) {
       const frames = [];
       for (let pNum = 1; pNum <= total; pNum++) {
         const frame = await buildPdfPageFrame(pdf, pdfData, pNum, total);
+        if (myGen !== outputGen || (targetBrand === "allahMalak" && isAmfrHtmlLocked())) {
+          hardLockHtmlView();
+          return;
+        }
         if (brandKey !== targetBrand || pdfData.renderSeq !== mySeq || !showAll) return;
         frames.push(frame);
       }
@@ -695,13 +720,17 @@ async function renderPdfToStage(targetBrand, pdfData) {
     }
 
     const firstFrame = await buildPdfPageFrame(pdf, pdfData, clampedPage, total);
+    if (myGen !== outputGen || (targetBrand === "allahMalak" && isAmfrHtmlLocked())) {
+      hardLockHtmlView();
+      return;
+    }
     if (brandKey !== targetBrand || pdfData.renderSeq !== mySeq || showAll) return;
     upBox.replaceChildren(firstFrame);
     updatePageVisibility();
     preRenderRemainingPdfPages(pdf, pdfData, total, clampedPage);
   } catch (err) {
     console.error(`[PDF render error: ${targetBrand}]`, err);
-    if (brandKey === targetBrand && pdfData.renderSeq === mySeq) {
+    if (myGen === outputGen && brandKey === targetBrand && pdfData.renderSeq === mySeq) {
       upBox.innerHTML = `<div class="pdf-sheet-frame"><div class="pdf-sheet-label">Could not render PDF: ${esc(err?.message || "Unknown error")}</div></div>`;
       toast("PDF render failed — check console");
     }
@@ -709,6 +738,7 @@ async function renderPdfToStage(targetBrand, pdfData) {
 }
 
 function showBuiltInHtmlFallback(upBox) {
+  outputGen++;
   renderBuiltInPages();
   if (upBox) {
     upBox.classList.add("hidden");
@@ -725,8 +755,7 @@ function syncOutputView() {
   if (!builtInEl || !upBox) return;
 
   if (isAmfrHtmlLocked()) {
-    forceHtmlFromLink = true;
-    showBuiltInHtmlFallback(upBox);
+    hardLockHtmlView();
     return;
   }
 
@@ -735,6 +764,7 @@ function syncOutputView() {
   const hasBufferedPdf = hasUploadedPdf(activeBrand) && Boolean(cur && (cur.file || cur.bytes));
 
   if (shouldShowPdfOutput(activeBrand) && hasBufferedPdf) {
+    outputGen++;
     builtInEl.classList.add("hidden");
     upBox.classList.remove("hidden");
     renderPdfToStage(activeBrand, cur);
@@ -751,6 +781,7 @@ async function loadUploadedPdf(targetBrand, e) {
   if (!file || !BRANDS[targetBrand]) return;
 
   forceHtmlFromLink = false;
+  outputGen++;
   deletedBrands[targetBrand] = false;
   if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
     setAmfrDeletedPersisted(false);
@@ -795,6 +826,7 @@ async function loadUploadedPdf(targetBrand, e) {
 
 async function deleteUploadedPdf(targetBrand) {
   if (!BRANDS[targetBrand]) return;
+  outputGen++;
   deletedBrands[targetBrand] = true;
   if (targetBrand === "allahMalak" && typeof setAmfrDeletedPersisted === "function") {
     setAmfrDeletedPersisted(true);
