@@ -936,6 +936,7 @@ async function deleteUploadedPdf(targetBrand) {
 window.loadUploadedPdf = loadUploadedPdf;
 window.deleteUploadedPdf = deleteUploadedPdf;
 
+
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
