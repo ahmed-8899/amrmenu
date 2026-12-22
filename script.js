@@ -386,6 +386,7 @@ function hasPendingSyncPdf() { return false; }
 function isPdfCheckPending() { return false; }
 
 function shouldShowPdfOutput(key = brandKey) {
+  if (forceHtmlFromLink || isHtmlRequestedInUrl()) return false;
   if (String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase() === "html") return false;
   return hasUploadedPdf(key);
 }
