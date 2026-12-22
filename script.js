@@ -1201,25 +1201,113 @@ async function onScanned(val) {
 /* =======================================================================
    4K. INIT & PERMISSIONS
    ======================================================================= */
+window.__lastMenuError = window.__lastMenuError || null;
+if (!window.__menuErrorListenersAttached) {
+  window.__menuErrorListenersAttached = true;
+  window.addEventListener("error", (e) => {
+    window.__lastMenuError = e?.message || e?.error?.message || String(e || "Error");
+  });
+  window.addEventListener("unhandledrejection", (e) => {
+    window.__lastMenuError = e?.reason?.message || String(e?.reason || "Unhandled rejection");
+  });
+}
+
 function normalizeBrandKey(raw) { return normalizeQrBrandKey(raw); }
+
 function isBrandAllowed(key) {
   if (key === "allahMalak") return isButtonAllowed("allowBrandAmfrButton");
   if (key === "continental") return isButtonAllowed("allowBrandContinentalButton");
   return false;
 }
+
 function reconcileBrandWithPermissions(preferredRaw) {
   const prev = brandKey;
-  const candidates = [normalizeBrandKey(preferredRaw), brandKey, normalizeBrandKey(DEFAULT_BRAND), "allahMalak", "continental"].filter(Boolean);
+  const candidates = [
+    normalizeBrandKey(preferredRaw),
+    brandKey,
+    normalizeBrandKey(DEFAULT_BRAND),
+    "allahMalak",
+    "continental"
+  ].filter(Boolean);
   const allowed = candidates.find((k) => BRANDS[k] && isBrandAllowed(k));
   if (allowed) brandKey = allowed;
   return brandKey !== prev;
 }
 
-window.selectBrand = selectBrand; window.changePage = changePage; window.goPage = goPage; window.toggleShowAll = toggleShowAll;
-window.loadUploadedPdf = loadUploadedPdf; window.deleteUploadedPdf = deleteUploadedPdf;
-window.openQrModal = openQrModal; window.closeQrModal = closeQrModal; window.onQrUrlInput = onQrUrlInput;
-window.downloadQrPng = downloadQrPng; window.startCam = startCam; window.stopCam = stopCam;
-window.scanImageFile = scanImageFile; window.simulateScanOpenPdf = simulateScanOpenPdf;
+function ensureMenuStageVisible(reason = "qr-guard") {
+  if (document.body) {
+    document.body.classList.add("ui-ready");
+  }
+
+  const builtInEl = document.getElementById("builtin-pages");
+  const upBox = document.getElementById("uploaded-pages");
+  if (!builtInEl) return;
+
+  const hasVisibleUploaded =
+    upBox &&
+    !upBox.classList.contains("hidden") &&
+    upBox.children.length > 0 &&
+    upBox.offsetHeight > 0;
+
+  if (hasVisibleUploaded) return;
+
+  if (typeof renderBuiltInPages === "function" && builtInEl.children.length === 0) {
+    try {
+      renderBuiltInPages();
+    } catch (err) {
+      console.error("[Menu Guard] renderBuiltInPages failed:", err);
+    }
+  }
+
+  if (upBox) {
+    upBox.classList.add("hidden");
+    upBox.innerHTML = "";
+  }
+
+  builtInEl.classList.remove("hidden");
+  builtInEl.style.display = "block";
+  builtInEl.style.visibility = "visible";
+  builtInEl.style.opacity = "1";
+
+  const pages = Array.from(builtInEl.querySelectorAll(".pdf-page, .menu-page, article"));
+  if (pages.length > 0) {
+    const anyVisible = pages.some((el) => getComputedStyle(el).display !== "none");
+    if (!anyVisible) {
+      pages.forEach((el, idx) => {
+        el.style.display = (showAll || idx === 0) ? "" : "none";
+      });
+    }
+  }
+
+  if (builtInEl.offsetHeight === 0 || builtInEl.children.length === 0) {
+    const b = (typeof BRANDS !== "undefined" && BRANDS[brandKey]) || { name: "Menu", address: "" };
+    const safeEsc = typeof esc === "function" ? esc : (s) => String(s ?? "");
+    builtInEl.innerHTML = `
+      <div style="padding:24px;margin:16px auto;max-width:640px;background:#fff;color:#111;border:1px solid #ddd;border-radius:12px;font-family:sans-serif;">
+        <h2 style="margin:0 0 8px;">${safeEsc(b.name)}</h2>
+        <p style="margin:0 0 8px;font-size:14px;">Fallback view triggered (${safeEsc(reason)}).</p>
+        <p style="margin:0;font-size:12px;opacity:.75;">URL: ${safeEsc(location.href)}</p>
+        ${window.__lastMenuError ? `<p style="margin:8px 0 0;font-size:12px;color:#b91c1c;">Error: ${safeEsc(window.__lastMenuError)}</p>` : ""}
+      </div>
+    `;
+  }
+}
+
+window.selectBrand = selectBrand;
+window.changePage = changePage;
+window.goPage = goPage;
+window.toggleShowAll = toggleShowAll;
+window.loadUploadedPdf = loadUploadedPdf;
+window.deleteUploadedPdf = deleteUploadedPdf;
+window.openQrModal = openQrModal;
+window.closeQrModal = closeQrModal;
+window.onQrUrlInput = onQrUrlInput;
+window.downloadQrPng = downloadQrPng;
+window.startCam = startCam;
+window.stopCam = stopCam;
+window.scanImageFile = scanImageFile;
+window.simulateScanOpenPdf = simulateScanOpenPdf;
+window.ensureMenuStageVisible = ensureMenuStageVisible;
 
 async function loadRemoteButtonPermissions() {
   try {
@@ -1228,9 +1316,14 @@ async function loadRemoteButtonPermissions() {
     const remoteFlags = await res.json();
     if (!remoteFlags || typeof remoteFlags !== "object") return;
     Object.assign(BACKEND_ACCESS_CONFIG, remoteFlags);
-    if (reconcileBrandWithPermissions(remoteFlags.defaultBrand)) { applyBrand(); renderQr(); }
+    if (reconcileBrandWithPermissions(remoteFlags.defaultBrand)) {
+      applyBrand();
+      renderQr();
+    }
     applyBackendFeatureFlags();
-  } catch (_) { applyBackendFeatureFlags(); }
+  } catch (_) {
+    applyBackendFeatureFlags();
+  }
 }
 
 function applyQueryBrandImmediate() {
@@ -1249,7 +1342,8 @@ function initMenuApp() {
   applyBrand();
   applyBackendFeatureFlags();
   renderQr();
-  document.body.classList.add("ui-ready");
+  ensureMenuStageVisible("init-sync");
+
   (async () => {
     await loadRemoteButtonPermissions().catch(() => {});
     await loadSavedPdfsFromStorage().catch(() => {});
@@ -1258,8 +1352,12 @@ function initMenuApp() {
     applyBackendFeatureFlags();
     renderQr();
     syncOutputView();
+    ensureMenuStageVisible("init-async");
   })();
 }
 
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initMenuApp, { once: true });
-else initMenuApp();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initMenuApp, { once: true });
+} else {
+  initMenuApp();
+}
