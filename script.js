@@ -19,7 +19,7 @@ const BACKEND_ACCESS_CONFIG = {
   allowNextPageButton: true,
   allowShowAllButton: true,
   allowUploadAmfrButton: false,
-  allowUploadContinentalButton: false,
+  allowUploadContinentalButton: true,
   allowDeleteAmfrButton: false,
   allowDeleteContinentalButton: false
 };
