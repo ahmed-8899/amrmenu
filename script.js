@@ -1028,7 +1028,15 @@ function getDefaultHostedUrl() {
   try {
     const u = new URL(base);
     u.searchParams.set("brand", brandKey === "allahMalak" ? "amfr" : "continental");
-    u.searchParams.set("view", "html");
+    const hasPdfAvailable =
+      (typeof hasUploadedPdf === "function" && hasUploadedPdf(brandKey)) ||
+      (typeof canHaveHostedPdf === "function" && canHaveHostedPdf(brandKey));
+    const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
+    if (mode === "html" || !hasPdfAvailable) {
+      u.searchParams.set("view", "html");
+    } else {
+      u.searchParams.set("view", "pdf");
+    }
     return u.href;
   } catch (_) {
     return "";
@@ -1072,7 +1080,7 @@ function renderQr() {
   if (!payload) { if (note) note.textContent = "Enter a link above."; return; }
   if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
     window.QRCode.toCanvas(canvas, payload, { width: 240, margin: 4, color: { dark: "#000000", light: "#FFFFFF" } }, (err) => {
-      if (note) note.textContent = err ? "QR error: " + err.message : "Phone-ready HTML link: " + payload;
+      if (note) note.textContent = err ? "QR error: " + err.message : "Phone-ready menu link: " + payload;
     });
   }
 }
@@ -1383,8 +1391,8 @@ function ensureMenuStageVisible(reason = "qr-guard") {
   const upBox = document.getElementById("uploaded-pages");
   if (!builtInEl) return;
 
-const hasVisibleUploaded = upBox && !upBox.classList.contains("hidden") && upBox.children.length > 0 && upBox.offsetHeight > 0;
-if (hasVisibleUploaded) return;
+  const hasVisibleUploaded = upBox && !upBox.classList.contains("hidden") && upBox.children.length > 0 && upBox.offsetHeight > 0;
+  if (hasVisibleUploaded) return;
 
   if (typeof renderBuiltInPages === "function" && builtInEl.children.length === 0) {
     try {
@@ -1399,14 +1407,14 @@ if (hasVisibleUploaded) return;
     upBox.innerHTML = "";
   }
 
-builtInEl.classList.remove("hidden");
-builtInEl.style.display = "flex";
-builtInEl.style.flexDirection = "column";
-builtInEl.style.alignItems = "center";
-builtInEl.style.marginLeft = "auto";
-builtInEl.style.marginRight = "auto";
-builtInEl.style.visibility = "visible";
-builtInEl.style.opacity = "1";
+  builtInEl.classList.remove("hidden");
+  builtInEl.style.display = "flex";
+  builtInEl.style.flexDirection = "column";
+  builtInEl.style.alignItems = "center";
+  builtInEl.style.marginLeft = "auto";
+  builtInEl.style.marginRight = "auto";
+  builtInEl.style.visibility = "visible";
+  builtInEl.style.opacity = "1";
 
   const pages = Array.from(builtInEl.querySelectorAll(".pdf-page, .menu-page, article"));
   if (pages.length > 0) {
@@ -1499,5 +1507,3 @@ if (document.readyState === "loading") {
 } else {
   initMenuApp();
 }
-
-
