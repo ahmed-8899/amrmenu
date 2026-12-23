@@ -240,6 +240,13 @@ input[type="url"], input[type="text"] { outline: none; }
 #pdf-stage {
   position: relative;
   min-height: 560px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-left: 56px;
+  padding-right: 56px;
 }
 
 .menu-side-arrow {
@@ -290,6 +297,10 @@ input[type="url"], input[type="text"] { outline: none; }
 }
 
 @media (max-width: 640px) {
+  #pdf-stage {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
   .menu-side-arrow {
     width: 38px;
     height: 38px;
@@ -306,6 +317,8 @@ input[type="url"], input[type="text"] { outline: none; }
 .pdf-page {
   width: 100%;
   max-width: 660px;
+  margin-left: auto;
+  margin-right: auto;
   background: linear-gradient(150deg, #FFFDF9 0%, #FCEAD1 65%, #F3C894 100%);
   border-radius: 16px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
@@ -315,14 +328,35 @@ input[type="url"], input[type="text"] { outline: none; }
 
 #builtin-pages {
   width: 100%;
+  max-width: 660px;
   min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
 }
 
 #builtin-pages .pdf-page,
 #builtin-pages .amfr-lh-sheet {
   flex: 0 0 auto;
-  width: min(100%, 660px);
+  width: 100%;
   max-width: 660px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+#uploaded-pages {
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
 }
 
 body.allah-malak .pdf-page {
@@ -338,11 +372,24 @@ body.allah-malak .pdf-page {
 .pdf-sheet-frame {
   width: 100%;
   max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
   background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.14);
   border: 1px solid rgba(0, 0, 0, 0.12);
   padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.pdf-sheet-frame canvas {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  max-width: 100%;
+  height: auto;
 }
 
 .pdf-sheet-label {
@@ -357,6 +404,7 @@ body.allah-malak .pdf-page {
 @media print {
   .no-print { display: none !important; }
   body { background: #ffffff !important; }
+  #pdf-stage { padding-left: 0 !important; padding-right: 0 !important; }
   .pdf-page { box-shadow: none !important; border: none !important; max-width: 100% !important; }
 }
 
@@ -405,6 +453,8 @@ body:not(.ui-ready) #btn-delete-continental {
   justify-content: space-between;
   min-height: 680px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .amfr-lh-top-band {

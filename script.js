@@ -1385,10 +1385,14 @@ if (hasVisibleUploaded) return;
     upBox.innerHTML = "";
   }
 
-  builtInEl.classList.remove("hidden");
-  builtInEl.style.display = "block";
-  builtInEl.style.visibility = "visible";
-  builtInEl.style.opacity = "1";
+builtInEl.classList.remove("hidden");
+builtInEl.style.display = "flex";
+builtInEl.style.flexDirection = "column";
+builtInEl.style.alignItems = "center";
+builtInEl.style.marginLeft = "auto";
+builtInEl.style.marginRight = "auto";
+builtInEl.style.visibility = "visible";
+builtInEl.style.opacity = "1";
 
   const pages = Array.from(builtInEl.querySelectorAll(".pdf-page, .menu-page, article"));
   if (pages.length > 0) {
