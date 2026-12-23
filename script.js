@@ -41,7 +41,7 @@ const BACKEND_ACCESS_CONFIG = {
 
 const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
 const EMBEDDED_PDFS = { allahMalak: "", continental: "" };
-const HOSTED_PDF_URLS = { allahMalak: "", continental: "./assets/continental-menu.pdf" };
+const HOSTED_PDF_URLS = { allahMalak: "", continental: "./continental-menu.pdf" };
 
 /* =======================================================================
    4B. BRAND DETAILS
@@ -329,21 +329,35 @@ function hasUploadedPdf(key = brandKey) {
   return cur.source === "upload" || cur.source === "db";
 }
 
-function canHaveHostedPdf() { return false; }
-async function tryFetchHostedPdf() { return false; }
+function canHaveHostedPdf(key = brandKey) {
+  if (isBrandPdfBlocked(key)) return false;
+  return Boolean(String(HOSTED_PDF_URLS[key] || "").trim());
+}
 
-function prewarmPdfDocuments() {
-  const key = brandKey;
-  if (isBrandHtmlLockedFromLink(key)) return;
-  if (!hasUploadedPdf(key)) return;
-  const cur = uploadedPdfs[key];
-  if (!cur || !cur.file) return;
-  ensurePdfDocument(cur).then((doc) => {
-    if (doc && doc.numPages > 0) {
-      cur.totalPages = doc.numPages;
-      return buildPdfPageFrame(doc, cur, 1, cur.totalPages);
+async function tryFetchHostedPdf(key = brandKey) {
+  if (!canHaveHostedPdf(key)) return false;
+  if (hostedPdfFetchPromises[key]) return hostedPdfFetchPromises[key];
+
+  hostedPdfFetchPromises[key] = (async () => {
+    try {
+      const rawUrl = String(HOSTED_PDF_URLS[key] || "").trim();
+      const url = new URL(rawUrl, location.href);
+      url.searchParams.set("v", String(Date.now()).slice(0, 8));
+      const res = await fetch(url.toString(), { cache: "no-store" });
+      if (!res.ok) return false;
+      const buf = await res.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      const blob = new Blob([bytes], { type: "application/pdf" });
+      setBrandPdfEntry(key, blob, bytes, `${key}-menu.pdf`, "hosted");
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      hostedPdfFetchPromises[key] = null;
     }
-  }).catch(() => {});
+  })();
+
+  return hostedPdfFetchPromises[key];
 }
 
 async function loadSavedPdfsFromStorage() {
