@@ -71,7 +71,7 @@ body {
 .w-48 { width: 12rem; }
 .h-48 { height: 12rem; }
 .h-\[78vh\] { height: 78vh; }
-.max-w-6xl { max-width: 72rem; }
+.max-w-6xl { max-width: 82rem; }
 .max-w-4xl { max-width: 56rem; }
 .max-w-xl { max-width: 36rem; }
 .max-w-md { max-width: 28rem; }
@@ -245,8 +245,8 @@ input[type="url"], input[type="text"] { outline: none; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-left: 56px;
-  padding-right: 56px;
+  padding-left: 24px;
+  padding-right: 24px;
 }
 
 .menu-side-arrow {
@@ -277,12 +277,12 @@ input[type="url"], input[type="text"] { outline: none; }
 }
 
 .menu-side-arrow.arrow-left {
-  left: 14px !important;
+  left: 10px !important;
   right: auto !important;
 }
 
 .menu-side-arrow.arrow-right {
-  right: 14px !important;
+  right: 10px !important;
   left: auto !important;
 }
 
@@ -298,7 +298,7 @@ input[type="url"], input[type="text"] { outline: none; }
 
 .pdf-page {
   width: 100%;
-  max-width: 660px;
+  max-width: 920px;
   margin-left: auto;
   margin-right: auto;
   background: linear-gradient(150deg, #FFFDF9 0%, #FCEAD1 65%, #F3C894 100%);
@@ -310,7 +310,7 @@ input[type="url"], input[type="text"] { outline: none; }
 
 #builtin-pages {
   width: 100%;
-  max-width: 660px;
+  max-width: 920px;
   min-width: 0;
   margin-left: auto;
   margin-right: auto;
@@ -324,14 +324,14 @@ input[type="url"], input[type="text"] { outline: none; }
 #builtin-pages .amfr-lh-sheet {
   flex: 0 0 auto;
   width: 100%;
-  max-width: 660px;
+  max-width: 920px;
   margin-left: auto;
   margin-right: auto;
 }
 
 #uploaded-pages {
   width: 100%;
-  max-width: 720px;
+  max-width: 1020px;
   min-width: 0;
   margin-left: auto;
   margin-right: auto;
@@ -353,7 +353,7 @@ body.allah-malak .pdf-page {
 
 .pdf-sheet-frame {
   width: 100%;
-  max-width: 720px;
+  max-width: 1020px;
   margin-left: auto;
   margin-right: auto;
   background: #ffffff;
@@ -368,10 +368,11 @@ body.allah-malak .pdf-page {
 
 .pdf-sheet-frame canvas {
   display: block;
+  width: 100% !important;
+  max-width: 100% !important;
   margin-left: auto;
   margin-right: auto;
-  max-width: 100%;
-  height: auto;
+  height: auto !important;
 }
 
 .pdf-sheet-label {
@@ -385,28 +386,28 @@ body.allah-malak .pdf-page {
 
 @media (max-width: 640px) {
   main.max-w-6xl {
-    padding-left: 8px !important;
-    padding-right: 8px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
   }
 
   #pdf-stage {
-    padding-left: 34px !important;
-    padding-right: 34px !important;
+    padding-left: 10px !important;
+    padding-right: 10px !important;
     gap: 0.75rem;
   }
 
   .menu-side-arrow {
-    width: 34px;
-    height: 34px;
-    font-size: 18px;
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
   }
 
   .menu-side-arrow.arrow-left {
-    left: 4px !important;
+    left: 2px !important;
   }
 
   .menu-side-arrow.arrow-right {
-    right: 4px !important;
+    right: 2px !important;
   }
 
   #builtin-pages,
@@ -414,13 +415,15 @@ body.allah-malak .pdf-page {
   #builtin-pages .amfr-lh-sheet {
     width: 100% !important;
     max-width: 100% !important;
+    border-radius: 12px;
   }
 
   #uploaded-pages,
   .pdf-sheet-frame {
     width: 100% !important;
     max-width: 100% !important;
-    padding: 8px;
+    padding: 4px;
+    border-radius: 12px;
   }
 
   .pdf-sheet-frame canvas {
@@ -430,7 +433,7 @@ body.allah-malak .pdf-page {
   }
 
   .amfr-lh-menu-content {
-    padding: 10px 12px 8px;
+    padding: 10px 8px 8px;
   }
 }
 

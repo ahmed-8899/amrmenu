@@ -143,7 +143,7 @@ const PDF_DB_STORE = "pdfs";
 const AMFR_DELETED_STORAGE_KEY = "amfr_pdf_deleted_flag";
 const CONTINENTAL_DELETED_STORAGE_KEY = "continental_pdf_deleted_flag";
 const PDF_FLAG_STORAGE_PREFIX = "menu_has_pdf_";
-const PDF_RENDER_SCALE = window.innerWidth < 640 ? 1.15 : 0.85;
+const PDF_RENDER_SCALE = window.innerWidth < 640 ? 1.15 : 1.00;
 const LOCAL_PDF_WORKER_SRC = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 let brandKey = "allahMalak";
