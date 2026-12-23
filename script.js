@@ -41,7 +41,7 @@ const BACKEND_ACCESS_CONFIG = {
 
 const LIVE_BASE_URL = "https://ahmed-8899.github.io/amrmenu/";
 const EMBEDDED_PDFS = { allahMalak: "", continental: "" };
-const HOSTED_PDF_URLS = { allahMalak: "", continental: "" };
+const HOSTED_PDF_URLS = { allahMalak: "", continental: "./assets/continental-menu.pdf" };
 
 /* =======================================================================
    4B. BRAND DETAILS
