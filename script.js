@@ -1038,7 +1038,6 @@ async function deleteUploadedPdf(targetBrand) {
 window.loadUploadedPdf = loadUploadedPdf;
 window.deleteUploadedPdf = deleteUploadedPdf;
 
-
 /* =======================================================================
    4J. QR CODE GENERATOR & CAMERA / IMAGE SCANNER
    ======================================================================= */
@@ -1456,6 +1455,9 @@ function ensureMenuStageVisible(reason = "qr-guard") {
     const upBox = document.getElementById("uploaded-pages");
     if (builtInEl) builtInEl.classList.add("hidden");
     if (upBox) upBox.classList.remove("hidden");
+    if (brandKey === "continental" && !hasAvailablePdf("continental") && canHaveHostedPdf("continental") && typeof showPdfLoadingPlaceholder === "function") {
+      showPdfLoadingPlaceholder("continental");
+    }
     return;
   }
 
@@ -1582,4 +1584,10 @@ function initMenuApp() {
     renderQr();
     ensureMenuStageVisible("init-async");
   })();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initMenuApp, { once: true });
+} else {
+  initMenuApp();
 }
