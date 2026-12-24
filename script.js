@@ -136,7 +136,7 @@ const AMFR_MENU_PAGES = [
 const BRAND_MENUS = { continental: CONTINENTAL_MENU_PAGES, allahMalak: AMFR_MENU_PAGES };
 
 /* =======================================================================
-   4E. PDF STORAGE (UPLOADED / INDEXEDDB ONLY)
+   4E. PDF STORAGE (HOSTED FALLBACK + UPLOADED / INDEXEDDB)
    ======================================================================= */
 const PDF_DB_NAME = "MenuPdfStoreDB";
 const PDF_DB_STORE = "pdfs";
@@ -322,11 +322,15 @@ function clearBrandPdfEntry(key) {
   setSyncPdfFlag(key, false);
 }
 
-function hasUploadedPdf(key = brandKey) {
+function hasAvailablePdf(key = brandKey) {
   if (isBrandPdfBlocked(key)) return false;
   const cur = uploadedPdfs[key];
   if (!cur || (!cur.file && !cur.bytes)) return false;
-  return cur.source === "upload" || cur.source === "db";
+  return cur.source === "upload" || cur.source === "db" || cur.source === "hosted";
+}
+
+function hasUploadedPdf(key = brandKey) {
+  return hasAvailablePdf(key);
 }
 
 function canHaveHostedPdf(key = brandKey) {
@@ -383,7 +387,8 @@ async function loadSavedPdfsFromStorage() {
     } catch (_) {}
 
     if (!loadedFromDb) {
-      clearBrandPdfEntry(key);
+      const loadedHosted = await tryFetchHostedPdf(key);
+      if (loadedHosted && key === brandKey) activeBrandChanged = true;
     }
   }
 
@@ -515,10 +520,10 @@ function shouldShowPdfOutput(key = brandKey) {
   if (isBrandHtmlLockedFromLink(key)) return false;
   const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
   if (mode === "html") return false;
-  return hasUploadedPdf(key);
+  return hasAvailablePdf(key);
 }
 
-function hasPdf(key = brandKey) { return hasUploadedPdf(key); }
+function hasPdf(key = brandKey) { return hasAvailablePdf(key); }
 function hasPendingSyncPdf() { return false; }
 function isPdfCheckPending() { return false; }
 
@@ -677,7 +682,7 @@ function renderBuiltInPages() {
 
 
 /* =======================================================================
-   4H. PDF RENDERING & UPLOAD / DELETE
+   4H. PDF RENDERING, PREWARMING & UPLOAD / DELETE
    ======================================================================= */
 function bindMidPageArrows() {
   const prevArrow = document.getElementById("btn-mid-prev"), nextArrow = document.getElementById("btn-mid-next");
@@ -744,6 +749,20 @@ function preRenderRemainingPdfPages(pdf, pdfData, totalPages, skipPage) {
       }
     }
   })();
+}
+
+function prewarmPdfDocuments() {
+  for (const key of ["allahMalak", "continental"]) {
+    const cur = uploadedPdfs[key];
+    if (!hasAvailablePdf(key) || !cur || !cur.file) continue;
+    ensurePdfDocument(cur)
+      .then((doc) => {
+        if (doc && doc.numPages > 0) {
+          preRenderRemainingPdfPages(doc, cur, doc.numPages, key === brandKey ? cur.page : 0);
+        }
+      })
+      .catch(() => {});
+  }
 }
 
 function isHtmlForcedNow(targetBrand) {
@@ -827,7 +846,6 @@ async function renderPdfToStage(targetBrand, pdfData) {
     }
     if (brandKey !== targetBrand || showAll) return;
 
-    // Only skip DOM paint if a newer render already painted a real canvas/frame
     const hasRealFrame = Boolean(upBox.querySelector("canvas, .pdf-sheet-frame:not(:has(.pdf-sheet-label:only-child))"));
     if (myGen === outputGen && pdfData.renderSeq === mySeq || !hasRealFrame) {
       upBox.classList.remove("hidden");
@@ -880,7 +898,7 @@ function syncOutputView() {
   }
 
   const cur = uploadedPdfs[activeBrand];
-  const hasBufferedPdf = hasUploadedPdf(activeBrand) && Boolean(cur && (cur.file || cur.bytes));
+  const hasBufferedPdf = hasAvailablePdf(activeBrand) && Boolean(cur && (cur.file || cur.bytes));
 
   if (shouldShowPdfOutput(activeBrand) && hasBufferedPdf) {
     outputGen++;
@@ -999,7 +1017,7 @@ function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
     forceHtmlFromLink = false;
     return;
   }
-  if (v === "html" || v === "menu" || (!mappedBrand && !v)) {
+  if (v === "html" || v === "menu") {
     const target = mappedBrand || "allahMalak";
     if (BRANDS[target] && isBrandAllowed(target)) {
       markLinkHtmlBrand(target, true);
@@ -1016,7 +1034,14 @@ function forceAmfrHtmlFromScanOrQuery(rawBrand = "", rawView = "") {
 function applyLinkViewOverrideOnLoad() {
   try {
     const params = new URLSearchParams(location.search || "");
-    forceAmfrHtmlFromScanOrQuery(params.get("brand"), params.get("view"));
+    const rawView = String(params.get("view") || "").trim().toLowerCase();
+    if (rawView === "html" || rawView === "menu") {
+      forceAmfrHtmlFromScanOrQuery(params.get("brand"), rawView);
+    } else if (rawView === "pdf") {
+      const mapped = normalizeQrBrandKey(params.get("brand")) || brandKey;
+      markLinkHtmlBrand(mapped, false);
+      forceHtmlFromLink = false;
+    }
   } catch (_) {}
 }
 
@@ -1028,9 +1053,7 @@ function getDefaultHostedUrl() {
   try {
     const u = new URL(base);
     u.searchParams.set("brand", brandKey === "allahMalak" ? "amfr" : "continental");
-    const hasPdfAvailable =
-      (typeof hasUploadedPdf === "function" && hasUploadedPdf(brandKey)) ||
-      (typeof canHaveHostedPdf === "function" && canHaveHostedPdf(brandKey));
+    const hasPdfAvailable = hasAvailablePdf(brandKey) || canHaveHostedPdf(brandKey);
     const mode = String(OUTPUT_DISPLAY_MODE || "auto").toLowerCase();
     if (mode === "html" || !hasPdfAvailable) {
       u.searchParams.set("view", "html");
@@ -1284,7 +1307,7 @@ async function onScanned(val) {
         brandKey = mappedBrand;
       }
 
-      const targetForHtml = mappedBrand || "allahMalak";
+      const targetForHtml = mappedBrand || brandKey;
       if (rawView === "pdf") {
         markLinkHtmlBrand(targetForHtml, false);
         forceHtmlFromLink = false;
@@ -1293,7 +1316,8 @@ async function onScanned(val) {
         if (targetForHtml === "continental") linkHtmlBrands.allahMalak = false;
         forceHtmlFromLink = Boolean(linkHtmlBrands[brandKey]);
       } else {
-        forceHtmlFromLink = isBrandHtmlLockedFromLink(brandKey);
+        markLinkHtmlBrand(targetForHtml, false);
+        forceHtmlFromLink = false;
       }
 
       try {
@@ -1378,7 +1402,6 @@ function ensureMenuStageVisible(reason = "qr-guard") {
     document.body.classList.add("ui-ready");
   }
 
-  // NEVER wipe #uploaded-pages if this brand should show its PDF!
   if (typeof shouldShowPdfOutput === "function" && shouldShowPdfOutput(brandKey)) {
     const builtInEl = document.getElementById("builtin-pages");
     const upBox = document.getElementById("uploaded-pages");
